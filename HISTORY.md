@@ -80,7 +80,8 @@ and this project adheres to
 **Preprocessing** (`pr.pp`)
 
 - `calculate_cv()`: convert zeros to `np.nan` when `zero_to_na=True` on
-  sparse inputs so sparse and dense matrices return identical CVs.
+  sparse inputs so sparse and dense matrices return identical CVs, and
+  emit a `UserWarning` when densifying sparse inputs.
 
 **Datasets** (`pr.datasets`) and **Download** (`pr.download`)
 

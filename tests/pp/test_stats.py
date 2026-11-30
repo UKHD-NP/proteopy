@@ -33,7 +33,8 @@ def test_calculate_cv_sparse_matches_dense_zero_to_na_true(sparse_cls):
     ad_sparse = _make_adata(sparse_cls(X.copy()))
 
     pr.pp.calculate_cv(ad_dense, zero_to_na=True)
-    pr.pp.calculate_cv(ad_sparse, zero_to_na=True)
+    with pytest.warns(UserWarning, match="densified"):
+        pr.pp.calculate_cv(ad_sparse, zero_to_na=True)
 
     np.testing.assert_allclose(
         ad_sparse.var["cv_X"].to_numpy(),
@@ -55,7 +56,8 @@ def test_calculate_cv_sparse_integer_zero_to_na_true():
     ad_sparse = _make_adata(sparse.csr_matrix(X.copy()))
 
     pr.pp.calculate_cv(ad_dense, zero_to_na=True)
-    pr.pp.calculate_cv(ad_sparse, zero_to_na=True)
+    with pytest.warns(UserWarning, match="densified"):
+        pr.pp.calculate_cv(ad_sparse, zero_to_na=True)
 
     np.testing.assert_allclose(
         ad_sparse.var["cv_X"].to_numpy(),
@@ -77,7 +79,8 @@ def test_calculate_cv_sparse_matches_dense_zero_to_na_false():
     ad_sparse = _make_adata(sparse.csr_matrix(X.copy()))
 
     pr.pp.calculate_cv(ad_dense, zero_to_na=False)
-    pr.pp.calculate_cv(ad_sparse, zero_to_na=False)
+    with pytest.warns(UserWarning, match="densified"):
+        pr.pp.calculate_cv(ad_sparse, zero_to_na=False)
 
     np.testing.assert_allclose(
         ad_sparse.var["cv_X"].to_numpy(),
@@ -115,7 +118,9 @@ def test_calculate_cv_sparse_group_by_matches_dense():
     )
 
     pr.pp.calculate_cv(ad_dense, group_by="group", zero_to_na=True)
-    pr.pp.calculate_cv(ad_sparse, group_by="group", zero_to_na=True)
+    with pytest.warns(UserWarning, match="densified") as record:
+        pr.pp.calculate_cv(ad_sparse, group_by="group", zero_to_na=True)
+    assert len(record) == 1
 
     pd.testing.assert_frame_equal(
         ad_sparse.varm["cv_by_group_X"],

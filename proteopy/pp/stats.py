@@ -101,6 +101,12 @@ def calculate_cv(
         on raw (linear-scale) data.
     KeyError
         If ``group_by`` is provided but does not exist in ``adata.obs``.
+
+    Warns
+    -----
+    UserWarning
+        If the selected matrix is sparse and is densified, or if an
+        output key already exists and is overwritten.
     """
     check_proteodata(adata)
 
@@ -126,6 +132,16 @@ def calculate_cv(
             )
 
     X = adata.layers[layer] if layer is not None else adata.X
+    if sparse.issparse(X):
+        matrix_name = (
+            f"adata.layers['{layer}']" if layer is not None else "adata.X"
+        )
+        warnings.warn(
+            f"{matrix_name} is sparse and is being densified for "
+            "computation.",
+            UserWarning,
+            stacklevel=2,
+        )
     layer_suffix = sanitize_string(layer) if layer is not None else "X"
     target = adata if inplace else adata.copy()
 

@@ -29,6 +29,9 @@ control, exploratory analysis, and statistical results.
    proteopy.pl.binary_heatmap
    proteopy.pl.completeness_per_sample
    proteopy.pl.completeness_per_var
+   proteopy.pl.n_var_per_group
+   proteopy.pl.n_peptides_per_group
+   proteopy.pl.n_proteins_per_group
 
 .. rubric:: Metadata exploration
 

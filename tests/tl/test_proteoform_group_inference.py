@@ -74,7 +74,10 @@ def run_copf_steps(adata, batch_key=None, min_score=0.1, min_adj_pval=0.1):
         adata, n_clusters=2, min_peptides_per_cluster=2
     )
     pr.tl.proteoform_scores(
-        adata, min_score=min_score, min_pval_adj=min_adj_pval
+        adata,
+        min_score=min_score,
+        min_pval_adj=min_adj_pval,
+        batch_key=batch_key,
     )
 
 
@@ -151,6 +154,47 @@ def test_copf_matches_individual_steps(peptide_adata, batch_key):
     assert ("pairwise_peptide_correlations_by_batch" in peptide_adata.uns) == (
         batch_key is not None
     )
+
+
+def test_batch_specific_artefact_not_called_with_batch_key():
+    """A split that exists in one batch only is not called when batches are
+    modelled, whereas a split consistent across batches is."""
+    rng = np.random.default_rng(1)
+    n_per_batch, batches = 60, ["b1", "b2", "b3", "b4"]
+    n_obs = n_per_batch * len(batches)
+    batch = np.repeat(batches, n_per_batch)
+
+    def noisy(latent):
+        return latent + rng.normal(0, 0.3, n_obs) + 20
+
+    latent1, latent2 = rng.normal(size=n_obs), rng.normal(size=n_obs)
+    consistent = [noisy(l) for l in (latent1,) * 3 + (latent2,) * 3]
+    artefact_split = np.where(batch == "b1", latent2, latent1)
+    artefact = [noisy(l) for l in (latent1,) * 3 + (artefact_split,) * 3]
+
+    columns, var_rows = [], []
+    for protein, profiles in (("PROT_A", consistent), ("PROT_B", artefact)):
+        for i, profile in enumerate(profiles):
+            columns.append(profile + rng.normal(0, 0.3, n_obs))
+            var_rows.append(
+                {
+                    "peptide_id": f"{protein[-1]}PEPTIDE{'ACDEFG'[i]}K",
+                    "protein_id": protein,
+                }
+            )
+    var = pd.DataFrame(var_rows)
+    var.index = var["peptide_id"].to_numpy()
+    obs = pd.DataFrame(
+        {"sample_id": [f"s{i}" for i in range(n_obs)], "batch": batch}
+    )
+    obs.index = obs["sample_id"].to_numpy()
+    adata = ad.AnnData(X=np.column_stack(columns), obs=obs, var=var)
+
+    pr.tl.proteoform_group_inference(adata, batch_key="batch")
+
+    is_pf = adata.var.groupby("protein_id")["is_proteoform"].first()
+    assert is_pf["PROT_A"] == 1
+    assert is_pf["PROT_B"] != 1
 
 
 def test_thresholds_are_forwarded(peptide_adata):

@@ -554,6 +554,79 @@ def proteoform_scores_(
         return np.array([diff_stat, z_diff_stat, dz, pval])
 
 
+def _batch_meta_test(corrs_batches, batch_sizes, summary_func, noise=NOISE):
+    """
+    Cross-fitted random-effects meta-analysis of per-batch proteoform scores.
+
+    For every batch, the two peptide clusters are derived from the
+    correlations pooled over all *other* batches, and the proteoform score
+    (Fisher-z difference between within- and between-cluster correlations)
+    is computed on the held-out batch. Clusters and effect are therefore
+    estimated on independent data. The per-batch effects are combined with
+    a DerSimonian-Laird random-effects model, so that effects that are
+    inconsistent across batches (batch-specific artefacts) inflate the
+    standard error, whereas effects reproduced in the other batches profit
+    from all batches.
+
+    Returns:
+        tuple: (dz, one-sided pval); (nan, nan) if fewer than two batches
+        contribute.
+    """
+    corrs = corrs_batches.copy()
+    corrs["w"] = corrs["batch_id"].map(batch_sizes) - 3.0
+    corrs = corrs[corrs["w"] > 0]
+    corrs["wz"] = corrs["w"] * np.arctanh(
+        np.clip(corrs["PCC"].astype(float), -0.999999, 0.999999)
+    )
+
+    effects, variances = [], []
+    for batch_id, corrs_b in corrs.groupby("batch_id", observed=True):
+        n_b = batch_sizes[batch_id]
+        others = corrs[corrs["batch_id"] != batch_id]
+        if others.empty:
+            continue
+        try:
+            pooled = others.groupby(["pepA", "pepB"])[["wz", "w"]].sum()
+            pooled = (np.tanh(pooled["wz"] / pooled["w"])).rename("PCC")
+            pooled = pooled.reset_index()
+            mat = reconstruct_symmetric_matrix_from_long(
+                pooled, var_a_col="pepA", var_b_col="pepB", value_col="PCC"
+            )
+            clusters = peptide_clusters_from_dendograms_(
+                peptide_dendograms_by_correlation_(1 - mat),
+                n_clusters=2,
+                min_peptides_per_cluster=2,
+                noise=noise,
+            )
+            if clusters[clusters != noise].nunique() < 2:
+                continue
+            mat_b = reconstruct_symmetric_matrix_from_long(
+                corrs_b, var_a_col="pepA", var_b_col="pepB", value_col="PCC"
+            )
+            z_diff = proteoform_scores_(
+                mat_b, clusters, n_b, summary_func=summary_func
+            )[1]
+        except (AssertionError, KeyError, ValueError, IndexError):
+            continue
+        if np.isfinite(z_diff):
+            effects.append(z_diff)
+            variances.append(2 / (n_b - 3))
+
+    k = len(effects)
+    if k < 2:
+        return np.nan, np.nan
+
+    y = np.array(effects)
+    w = 1 / np.array(variances)
+    y_fe = (w * y).sum() / w.sum()
+    q = (w * (y - y_fe) ** 2).sum()
+    tau2 = max(0.0, (q - (k - 1)) / (w.sum() - (w**2).sum() / w.sum()))
+    w_re = 1 / (1 / w + tau2)
+    mu = (w_re * y).sum() / w_re.sum()
+    dz = mu * np.sqrt(w_re.sum())
+    return dz, 1 - norm.cdf(dz)
+
+
 def proteoform_scores(
     adata,
     min_pval_adj=None,
@@ -562,13 +635,32 @@ def proteoform_scores(
     noise=NOISE,
     inplace=True,
     copy=False,
+    batch_key=None,
 ):
+    """
+    Score proteoform groups from peptide clusters.
+
+    If ``batch_key`` is given, the p-values are obtained by a
+    cross-fitted random-effects meta-analysis of the per-batch scores
+    (one-sided; requires ``pairwise_peptide_correlations`` to have been
+    computed with the same ``batch_key``); the score itself is computed
+    from the pooled correlations.
+    """
 
     if inplace and copy:
         raise ValueError("Arguments raise and copy are mutually exclusive")
 
     if "pairwise_peptide_correlations" not in adata.uns:
         raise ValueError(f"pairwise_peptide_correlations not in .uns")
+
+    if batch_key is not None:
+        if batch_key not in adata.obs.columns:
+            raise ValueError(f"batch_key '{batch_key}' not in .obs.columns")
+        if "pairwise_peptide_correlations_by_batch" not in adata.uns:
+            raise ValueError(
+                "pairwise_peptide_correlations_by_batch not in .uns; run "
+                "pairwise_peptide_correlations with batch_key first"
+            )
 
     if "dendograms" not in adata.uns:
         raise ValueError(f"dendograms not in .uns")
@@ -587,6 +679,14 @@ def proteoform_scores(
     # pylint: enable=access-member-before-definition
     n_fractions = adata.n_obs
 
+    if batch_key is not None:
+        batch_sizes = adata.obs[batch_key].value_counts().to_dict()
+        corrs_by_batch = (
+            adata.uns["pairwise_peptide_correlations_by_batch"]
+            .reset_index()
+            .groupby("protein_id", observed=True)
+        )
+
     proteoform_scores_list = []
 
     for prot, corrs_prot in corrs.groupby("protein_id", observed=True):
@@ -600,6 +700,14 @@ def proteoform_scores(
         scores = proteoform_scores_(
             corrs_mat, clusters, n_fractions, summary_func=np.mean
         )
+
+        if batch_key is not None and np.isfinite(scores[3]):
+            scores[2:4] = _batch_meta_test(
+                corrs_by_batch.get_group(prot),
+                batch_sizes,
+                summary_func=np.mean,
+                noise=noise,
+            )
 
         scores_entry = {
             column: value for column, value in zip(columns[1:5], scores)

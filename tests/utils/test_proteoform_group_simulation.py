@@ -278,6 +278,109 @@ def test_int_equals_repeated_list(adata):
 
 
 # --------------------------------------------------------------------
+# Simulator: planted fold-change effect
+# --------------------------------------------------------------------
+
+
+@pytest.fixture
+def batch_adata(adata):
+    adata.obs["site"] = ["A"] * 4 + ["B"] * 2 + ["C"] * 2
+    return adata
+
+
+def donor_columns(sim):
+    return np.flatnonzero(sim.var["planted_effect"].to_numpy())
+
+
+def test_no_effect_by_default_is_unchanged(adata):
+    base = simulate(adata, n_mixed=3, n_unmixed=3, random_state=0)[0]
+    zero = simulate(
+        adata, n_mixed=3, n_unmixed=3, random_state=0, log2fc_sd=0.0
+    )[0]
+    assert_sims_equal(base, zero)
+    assert "planted_effect" not in zero.var
+
+
+def test_effect_only_changes_donor_peptides(adata):
+    base = simulate(adata, n_mixed=3, n_unmixed=3, random_state=0)[0]
+    sim = simulate(
+        adata, n_mixed=3, n_unmixed=3, random_state=0, log2fc_sd=1.0
+    )[0]
+    donors = donor_columns(sim)
+    assert len(donors) == 3 * 2
+    others = np.setdiff1d(np.arange(sim.n_vars), donors)
+    np.testing.assert_array_equal(sim.X[:, others], base.X[:, others])
+    assert not np.allclose(sim.X[:, donors], base.X[:, donors])
+    assert sim.obs["planted_effect"].all()
+
+
+def test_effect_is_shared_by_donor_peptides_of_a_protein(adata):
+    base = simulate(adata, n_mixed=3, n_unmixed=0, random_state=0)[0]
+    sim = simulate(
+        adata, n_mixed=3, n_unmixed=0, random_state=0, log2fc_sd=1.0
+    )[0]
+    ratio = np.log2(sim.X / base.X)
+    for _, df in sim.var[sim.var["planted_effect"]].groupby("protein_id"):
+        cols = sim.var_names.get_indexer(df.index)
+        np.testing.assert_allclose(ratio[:, cols[0]], ratio[:, cols[1]])
+
+
+def test_effect_restricted_to_batches(batch_adata):
+    kwargs = dict(n_mixed=3, n_unmixed=3, random_state=0, log2fc_sd=1.0)
+    allb = simulate(batch_adata, batch_key="site", **kwargs)[0]
+    one = simulate(batch_adata, batch_key="site", batches="B", **kwargs)[0]
+    base = simulate(batch_adata, n_mixed=3, n_unmixed=3, random_state=0)[0]
+    in_b = (batch_adata.obs["site"] == "B").to_numpy()
+    donors = donor_columns(one)
+    np.testing.assert_array_equal(
+        one.X[~in_b][:, donors], base.X[~in_b][:, donors]
+    )
+    assert not np.allclose(one.X[in_b][:, donors], base.X[in_b][:, donors])
+    # same draws in the selected batch whatever the other batches are
+    np.testing.assert_allclose(one.X[in_b][:, donors], allb.X[in_b][:, donors])
+    assert one.obs["planted_effect"].to_numpy().tolist() == in_b.tolist()
+    assert one.uns["proteoform_simulation"]["batches"] == ["B"]
+
+
+def test_effect_in_log_space_is_additive(adata):
+    base = simulate(adata, n_mixed=3, n_unmixed=0, random_state=0)[0]
+    lin = simulate(
+        adata, n_mixed=3, n_unmixed=0, random_state=0, log2fc_sd=1.0
+    )[0]
+    log = simulate(
+        adata,
+        n_mixed=3,
+        n_unmixed=0,
+        random_state=0,
+        log2fc_sd=1.0,
+        log_space=True,
+    )[0]
+    d = donor_columns(log)
+    np.testing.assert_allclose(log.X[:, d] - base.X[:, d], np.log2(lin.X[:, d] / base.X[:, d]))
+
+
+EFFECT_INVALID = {
+    "negative_sd": (dict(log2fc_sd=-1.0), ValueError),
+    "string_sd": (dict(log2fc_sd="1"), TypeError),
+    "batches_without_key": (dict(log2fc_sd=1.0, batches="A"), ValueError),
+    "unknown_key": (dict(log2fc_sd=1.0, batch_key="nope"), KeyError),
+    "unknown_batch": (
+        dict(log2fc_sd=1.0, batch_key="site", batches=["Z"]),
+        ValueError,
+    ),
+}
+
+
+@pytest.mark.parametrize("case", EFFECT_INVALID)
+def test_invalid_effect_arguments_raise_at_call(batch_adata, case):
+    kwargs, error = EFFECT_INVALID[case]
+    with pytest.raises(error):
+        pr.utils.proteoform_group_simulator(
+            batch_adata, n_mixed=3, n_unmixed=3, **kwargs
+        )
+
+
+# --------------------------------------------------------------------
 # Simulator: validation (raised at call time, before iterating)
 # --------------------------------------------------------------------
 

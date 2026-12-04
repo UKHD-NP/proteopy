@@ -166,6 +166,46 @@ def _validate_simulator_args(
     return params
 
 
+def _effect_samples(adata, log2fc_sd, batch_key, batches, log_space):
+    """Validate the planted-effect arguments; return a sample mask.
+
+    Returns None if no effect is planted (``log2fc_sd == 0``).
+    """
+    if isinstance(log2fc_sd, bool) or not isinstance(
+        log2fc_sd, (int, float, np.integer, np.floating)
+    ):
+        raise TypeError(
+            f"`log2fc_sd` must be a number, got {type(log2fc_sd).__name__}."
+        )
+    if not np.isfinite(log2fc_sd) or log2fc_sd < 0:
+        raise ValueError(
+            f"`log2fc_sd` must be finite and >= 0, got {log2fc_sd!r}."
+        )
+    if not isinstance(log_space, (bool, np.bool_)):
+        raise TypeError("`log_space` must be a bool.")
+    if batches is not None and batch_key is None:
+        raise ValueError("`batches` requires `batch_key`.")
+    if batch_key is None:
+        return None if log2fc_sd == 0 else np.ones(adata.n_obs, dtype=bool)
+
+    if batch_key not in adata.obs.columns:
+        raise KeyError(f"`batch_key` '{batch_key}' not in .obs.")
+    labels = adata.obs[batch_key].astype(str)
+    if batches is None:
+        selected = set(labels)
+    else:
+        selected = {batches} if isinstance(batches, str) else set(batches)
+        selected = {str(b) for b in selected}
+        unknown = selected - set(labels)
+        if unknown or not selected:
+            raise ValueError(
+                f"`batches` must be a non-empty subset of the values of "
+                f".obs['{batch_key}']; unknown: {sorted(unknown)}."
+            )
+    mask = labels.isin(selected).to_numpy()
+    return None if log2fc_sd == 0 else mask
+
+
 def _warn_inference_results(adata) -> None:
     present = [c for c in INFERENCE_VAR_COLUMNS if c in adata.var.columns]
     present += [f".uns['{k}']" for k in INFERENCE_UNS_KEYS if k in adata.uns]
@@ -219,6 +259,9 @@ def _simulate_one(
     n_mixed,
     n_unmixed,
     n_mixed_peptides,
+    log2fc_sd=0.0,
+    effect_samples=None,
+    log_space=False,
 ):
     """Build one simulated AnnData."""
     backgrounds, donors, unmixed = _draw_proteins(
@@ -231,6 +274,8 @@ def _simulate_one(
     )
 
     indices, protein_ids, sim_types = [], [], []
+    donor_positions = []
+    n_vars = 0
     for background, donor in zip(backgrounds, donors):
         idx = np.concatenate(
             [
@@ -242,11 +287,16 @@ def _simulate_one(
                 ),
             ]
         )
+        donor_positions.append(
+            np.arange(n_vars + len(idx) - n_mixed_peptides, n_vars + len(idx))
+        )
+        n_vars += len(idx)
         indices.append(idx)
         protein_ids += [f"{background}_{donor}"] * len(idx)
         sim_types += [MIXED] * len(idx)
     for protein in unmixed:
         idx = protein_indices[protein]
+        n_vars += len(idx)
         indices.append(idx)
         protein_ids += [protein] * len(idx)
         sim_types += [UNMIXED] * len(idx)
@@ -257,7 +307,51 @@ def _simulate_one(
     sim.var["source_protein_id"] = sim.var["protein_id"].astype(str)
     sim.var["protein_id"] = protein_ids
     sim.var["simulation_type"] = sim_types
+    if effect_samples is not None:
+        _plant_fold_change(
+            sim,
+            rng,
+            donor_positions,
+            log2fc_sd,
+            effect_samples,
+            log_space,
+        )
     return sim
+
+
+def _plant_fold_change(
+    sim,
+    rng,
+    donor_positions,
+    log2fc_sd,
+    effect_samples,
+    log_space,
+):
+    """Give the donor peptides of each mixed protein a shared effect.
+
+    Per mixed protein and sample, one log2 fold change is drawn from
+    ``N(0, log2fc_sd**2)`` and applied to all donor peptides of the
+    protein in the selected samples. Draws are made for all samples,
+    so the effect in a sample does not depend on which samples are
+    selected.
+    """
+    X = np.asarray(sim.X, dtype=float).copy()
+    log2fc = log2fc_sd * rng.standard_normal(
+        (sim.n_obs, len(donor_positions))
+    )
+    log2fc[~effect_samples] = 0.0
+    for j, cols in enumerate(donor_positions):
+        if log_space:
+            X[:, cols] += log2fc[:, [j]]
+        else:
+            X[:, cols] *= 2.0 ** log2fc[:, [j]]
+    sim.X = X
+    sim.var["planted_effect"] = False
+    sim.var.iloc[
+        np.concatenate(donor_positions) if donor_positions else [],
+        sim.var.columns.get_loc("planted_effect"),
+    ] = True
+    sim.obs["planted_effect"] = effect_samples
 
 
 def _simulate(
@@ -265,6 +359,10 @@ def _simulate(
     params,
     random_state,
     verbose,
+    log2fc_sd=0.0,
+    effect_samples=None,
+    log_space=False,
+    effect_info=None,
 ):
     proteins = adata.var["protein_id"].astype(str)
     protein_indices = proteins.groupby(proteins).indices
@@ -294,6 +392,9 @@ def _simulate(
             n_mixed=int(row["n_mixed"]),
             n_unmixed=int(row["n_unmixed"]),
             n_mixed_peptides=int(row["n_mixed_peptides"]),
+            log2fc_sd=log2fc_sd,
+            effect_samples=effect_samples,
+            log_space=log_space,
         )
         sim.uns[SIMULATION_UNS_KEY] = {
             "iteration": int(iteration),
@@ -301,6 +402,7 @@ def _simulate(
             "n_mixed": int(row["n_mixed"]),
             "n_unmixed": int(row["n_unmixed"]),
             "n_mixed_peptides": int(row["n_mixed_peptides"]),
+            **(effect_info or {}),
         }
         check_proteodata(sim)
         yield sim
@@ -313,6 +415,10 @@ def proteoform_group_simulator(
     n_mixed: int | Sequence[int] = 1000,
     n_unmixed: int | Sequence[int] = 1000,
     n_mixed_peptides: int | Sequence[int] = 2,
+    log2fc_sd: float = 0.0,
+    batch_key: str | None = None,
+    batches: str | Sequence[str] | None = None,
+    log_space: bool = False,
     random_state: int | None = None,
     verbose: bool = False,
 ) -> Iterator[ad.AnnData]:
@@ -353,6 +459,33 @@ def proteoform_group_simulator(
         Number of unmixed proteins per iteration.
     n_mixed_peptides : int | Sequence[int]
         Number of donor peptides added to each mixed protein.
+    log2fc_sd : float
+        If > 0, the donor peptides of every mixed protein get a shared,
+        sample-specific log2 fold change drawn from
+        ``N(0, log2fc_sd**2)`` (independently per mixed protein and
+        sample). Without it, the donor and background peptides are
+        independent and only covary by chance. With it, the two source
+        proteins covary across samples as a real proteoform pair would,
+        so the planted groups are recoverable in data made of replicate
+        samples. 0 plants no effect (default).
+    batch_key : str | None
+        ``.obs`` column defining batches (e.g. site). Required to
+        restrict the effect to some batches.
+    batches : str | Sequence[str] | None
+        Batches in which the effect is planted; all other samples keep
+        their values. ``None`` plants it in all samples. Use all
+        batches to plant proteoforms that are reproducible across
+        batches, and a single batch to plant a batch-specific artefact
+        that a batch-aware method should *not* call. In the second
+        case the mixed proteins are artefacts rather than positives:
+        read ``detection_rate_*`` of
+        :func:`~proteopy.utils.proteoform_simulation_metrics` as the
+        rate at which the artefact is (wrongly) called.
+    log_space : bool
+        If False, ``.X`` holds linear intensities and the donor
+        peptides are multiplied by ``2 ** log2fc``. If True, ``.X`` is
+        log2-transformed and ``log2fc`` is added. Missing values stay
+        missing and zeros stay zero.
     random_state : int | None
         Seed for the simulation. Iteration *i* depends only on
         ``adata``, its parameters, ``random_state`` and *i*, not on
@@ -381,7 +514,13 @@ def proteoform_group_simulator(
         - ``.var['simulation_type']``: ``"mixed"`` or ``"unmixed"``
         - ``.uns['proteoform_simulation']``: ``iteration``,
           ``random_state``, ``n_mixed``, ``n_unmixed`` and
-          ``n_mixed_peptides`` of this iteration
+          ``n_mixed_peptides`` of this iteration, plus ``log2fc_sd``,
+          ``batch_key``, ``batches`` and ``log_space`` if an effect
+          is planted
+
+        If ``log2fc_sd > 0``, also ``.var['planted_effect']`` (donor
+        peptides) and ``.obs['planted_effect']`` (samples with the
+        effect).
 
     Raises
     ------
@@ -438,6 +577,24 @@ def proteoform_group_simulator(
         n_mixed_peptides,
         random_state,
     )
+    effect_samples = _effect_samples(
+        adata, log2fc_sd, batch_key, batches, log_space
+    )
+    effect_info = None
+    if effect_samples is not None:
+        affected = (
+            ["all"]
+            if batches is None
+            else sorted(
+                {batches} if isinstance(batches, str) else map(str, batches)
+            )
+        )
+        effect_info = {
+            "log2fc_sd": float(log2fc_sd),
+            "batch_key": batch_key or "",
+            "batches": affected,
+            "log_space": bool(log_space),
+        }
 
     counts = adata.var["protein_id"].astype(str).value_counts()
     n_group_eligible = int((counts >= MIN_GROUP_PEPTIDES).sum())
@@ -469,7 +626,16 @@ def proteoform_group_simulator(
             f"{adata.n_vars} peptides with random_state={random_state}."
         )
 
-    return _simulate(adata, params, random_state, verbose)
+    return _simulate(
+        adata,
+        params,
+        random_state,
+        verbose,
+        log2fc_sd=float(log2fc_sd),
+        effect_samples=effect_samples,
+        log_space=log_space,
+        effect_info=effect_info,
+    )
 
 
 def _per_protein_results(

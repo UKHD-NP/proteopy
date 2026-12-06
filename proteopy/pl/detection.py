@@ -430,20 +430,64 @@ def n_var_per_group(
 
     Examples
     --------
+    Create peptide-level data with two sample groups. The first two
+    peptides map to the same protein, and NaN marks a missing value.
+
+    >>> import anndata as ad
+    >>> import matplotlib.pyplot as plt
+    >>> import numpy as np
+    >>> import pandas as pd
     >>> import proteopy as pr
-    >>> adata = pr.datasets.williams_2018()
-    >>> ax = pr.pl.n_var_per_group(adata, "tissue", show=False)
+    >>> samples = ["s1", "s2", "s3", "s4", "s5"]
+    >>> peptides = ["pep1", "pep2", "pep3"]
+    >>> obs = pd.DataFrame(
+    ...     {
+    ...         "sample_id": samples,
+    ...         "condition": ["Control"] * 2 + ["Treatment"] * 3,
+    ...     },
+    ...     index=samples,
+    ... )
+    >>> var = pd.DataFrame(
+    ...     {"peptide_id": peptides, "protein_id": ["P1", "P1", "P2"]},
+    ...     index=peptides,
+    ... )
+    >>> adata = ad.AnnData(
+    ...     X=np.array([
+    ...         [8, np.nan, 3],
+    ...         [np.nan, 7, np.nan],
+    ...         [9, np.nan, 4],
+    ...         [6, 5, 5],
+    ...         [np.nan, 4, 6],
+    ...     ]),
+    ...     obs=obs,
+    ...     var=var,
+    ... )
+
+    The generic function uses the input level. The peptide shortcut
+    selects that level explicitly.
+
+    >>> ax = pr.pl.n_var_per_group(adata, "condition", show=False)
+    >>> ax.get_ylabel()
+    'Number of detected peptides'
+    >>> plt.close(ax.figure)
+    >>> ax = pr.pl.n_peptides_per_group(adata, "condition", show=False)
+    >>> ax.get_ylabel()
+    'Number of detected peptides'
+    >>> plt.close(ax.figure)
 
     Compare percentages of detected proteins using fractional bins:
 
     >>> ax = pr.pl.n_proteins_per_group(
     ...     adata,
-    ...     "tissue",
+    ...     "condition",
     ...     bar_mode="grouped",
     ...     stat="percent",
-    ...     bins=(0, 0.2, 0.5, 0.7, 1),
+    ...     bins=(0, 0.5, 1),
     ...     show=False,
     ... )
+    >>> ax.get_ylabel()
+    'Detected proteins within group (%)'
+    >>> plt.close(ax.figure)
     """
     valid, data_level = check_proteodata(adata)
     _validate_options(
@@ -559,10 +603,6 @@ Plot distinct peptides by the samples detecting them within each group.
 
 Requires peptide-level proteodata. Bins are drawn in descending sample
 detection order, stacked or grouped.""",
-    docstr_examples="""\
->>> import proteopy as pr
->>> adata = pr.datasets.williams_2018()
->>> ax = pr.pl.n_peptides_per_group(adata, "tissue", show=False)""",
 )
 
 n_proteins_per_group = partial_with_docsig(
@@ -574,10 +614,4 @@ Plot distinct proteins by the samples detecting them within each group.
 Accepts protein- or peptide-level proteodata. For peptide data, any
 detected peptide makes its protein detected in that sample. Bins are
 drawn in descending sample detection order, stacked or grouped.""",
-    docstr_examples="""\
->>> import proteopy as pr
->>> adata = pr.datasets.williams_2018()
->>> ax = pr.pl.n_proteins_per_group(
-...     adata, "tissue", stat="percent", show=False,
-... )""",
 )

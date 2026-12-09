@@ -7,10 +7,10 @@ from scipy import sparse
 from proteopy.pp.quantification import summarize_modifications
 from proteopy.utils.anndata import check_proteodata
 
-
 # ------------------------------------------------------------------
 # Helper constructors
 # ------------------------------------------------------------------
+
 
 def _make_peptide_adata(
     X=None,
@@ -47,8 +47,7 @@ def _make_peptide_adata(
         obs_names = ["s1", "s2"]
     if X is None:
         X = np.array(
-            [[1, 2, 3, 4],
-             [5, 6, 7, 8]],
+            [[1, 2, 3, 4], [5, 6, 7, 8]],
             dtype=float,
         )
 
@@ -117,7 +116,8 @@ class TestSummarizeModifications:
         result = summarize_modifications(adata, inplace=False)
 
         assert list(result.var_names) == [
-            "PEPTIDEA", "PEPTIDEB",
+            "PEPTIDEA",
+            "PEPTIDEB",
         ]
         assert result.shape == (2, 2)
 
@@ -133,7 +133,8 @@ class TestSummarizeModifications:
             obs_names=["s1"],
         )
         result = summarize_modifications(
-            adata, inplace=False,
+            adata,
+            inplace=False,
         )
 
         assert list(result.var_names) == ["SOLO"]
@@ -163,14 +164,14 @@ class TestSummarizeModifications:
         }
         for method, exp in expected.items():
             result = summarize_modifications(
-                adata, method=method, inplace=False,
+                adata,
+                method=method,
+                inplace=False,
             )
             np.testing.assert_allclose(
-                result.X, exp,
-                err_msg=(
-                    f"method='{method}' produced "
-                    f"wrong values"
-                ),
+                result.X,
+                exp,
+                err_msg=(f"method='{method}' produced " f"wrong values"),
             )
 
     def test_aggregation_methods_single_group(self):
@@ -185,13 +186,14 @@ class TestSummarizeModifications:
         }
         for method, exp in expected.items():
             result = summarize_modifications(
-                adata, method=method, inplace=False,
+                adata,
+                method=method,
+                inplace=False,
             )
             np.testing.assert_allclose(
-                result.X, exp,
-                err_msg=(
-                    f"method='{method}' on single group"
-                ),
+                result.X,
+                exp,
+                err_msg=(f"method='{method}' on single group"),
             )
 
     # --------------------------------------------------------------
@@ -203,13 +205,15 @@ class TestSummarizeModifications:
         returns None."""
         adata = _make_peptide_adata()
         returned = summarize_modifications(
-            adata, inplace=True,
+            adata,
+            inplace=True,
         )
 
         assert returned is None
         assert adata.shape == (2, 2)
         assert list(adata.var_names) == [
-            "PEPTIDEA", "PEPTIDEB",
+            "PEPTIDEA",
+            "PEPTIDEB",
         ]
 
     def test_inplace_false_returns_copy(self):
@@ -220,7 +224,8 @@ class TestSummarizeModifications:
         original_shape = adata.shape
 
         result = summarize_modifications(
-            adata, inplace=False,
+            adata,
+            inplace=False,
         )
 
         assert result is not adata
@@ -240,11 +245,14 @@ class TestSummarizeModifications:
         adata = _make_peptide_adata(X=X, obs_names=["s1"])
 
         result = summarize_modifications(
-            adata, method="sum",
-            skip_na=True, inplace=False,
+            adata,
+            method="sum",
+            skip_na=True,
+            inplace=False,
         )
         np.testing.assert_allclose(
-            result.X, [[1.0, 7.0]],
+            result.X,
+            [[1.0, 7.0]],
         )
 
     def test_skip_na_false_propagates_nan(self):
@@ -255,8 +263,10 @@ class TestSummarizeModifications:
         adata = _make_peptide_adata(X=X, obs_names=["s1"])
 
         result = summarize_modifications(
-            adata, method="sum",
-            skip_na=False, inplace=False,
+            adata,
+            method="sum",
+            skip_na=False,
+            inplace=False,
         )
         assert np.isnan(result.X[0, 0])
         np.testing.assert_allclose(result.X[0, 1], 7.0)
@@ -269,8 +279,10 @@ class TestSummarizeModifications:
         adata = _make_peptide_adata(X=X, obs_names=["s1"])
 
         result = summarize_modifications(
-            adata, method="mean",
-            skip_na=False, inplace=False,
+            adata,
+            method="mean",
+            skip_na=False,
+            inplace=False,
         )
         assert np.isnan(result.X[0, 0])
         np.testing.assert_allclose(result.X[0, 1], 3.5)
@@ -283,8 +295,10 @@ class TestSummarizeModifications:
         """sort=True orders output variables
         alphabetically."""
         pids = [
-            "ZZZ", "ZZZ (Ox)",
-            "AAA", "AAA (Ph)",
+            "ZZZ",
+            "ZZZ (Ox)",
+            "AAA",
+            "AAA (Ph)",
         ]
         X = np.array([[1.0, 2.0, 3.0, 4.0]])
         adata = _make_peptide_adata(
@@ -294,7 +308,9 @@ class TestSummarizeModifications:
             obs_names=["s1"],
         )
         result = summarize_modifications(
-            adata, sort=True, inplace=False,
+            adata,
+            sort=True,
+            inplace=False,
         )
         assert list(result.var_names) == ["AAA", "ZZZ"]
 
@@ -304,8 +320,10 @@ class TestSummarizeModifications:
         """sort=False preserves the order of first
         appearance."""
         pids = [
-            "ZZZ", "ZZZ (Ox)",
-            "AAA", "AAA (Ph)",
+            "ZZZ",
+            "ZZZ (Ox)",
+            "AAA",
+            "AAA (Ph)",
         ]
         X = np.array([[1.0, 2.0, 3.0, 4.0]])
         adata = _make_peptide_adata(
@@ -315,7 +333,9 @@ class TestSummarizeModifications:
             obs_names=["s1"],
         )
         result = summarize_modifications(
-            adata, sort=False, inplace=False,
+            adata,
+            sort=False,
+            inplace=False,
         )
         assert list(result.var_names) == ["ZZZ", "AAA"]
 
@@ -334,11 +354,15 @@ class TestSummarizeModifications:
             },
         )
         result = summarize_modifications(
-            adata, keep_var_cols=None, inplace=False,
+            adata,
+            keep_var_cols=None,
+            inplace=False,
         )
         expected_cols = {
-            "peptide_id", "protein_id",
-            "n_peptidoforms", "n_modifications",
+            "peptide_id",
+            "protein_id",
+            "n_peptidoforms",
+            "n_modifications",
         }
         assert set(result.var.columns) == expected_cols
 
@@ -351,7 +375,9 @@ class TestSummarizeModifications:
             },
         )
         result = summarize_modifications(
-            adata, keep_var_cols=["gene"], inplace=False,
+            adata,
+            keep_var_cols=["gene"],
+            inplace=False,
         )
         assert "gene" in result.var.columns
         assert result.var.loc["PEPTIDEA", "gene"] == "G1"
@@ -366,14 +392,12 @@ class TestSummarizeModifications:
             },
         )
         result = summarize_modifications(
-            adata, keep_var_cols=["source"], inplace=False,
+            adata,
+            keep_var_cols=["source"],
+            inplace=False,
         )
-        assert (
-            result.var.loc["PEPTIDEA", "source"] == "db1;db2"
-        )
-        assert (
-            result.var.loc["PEPTIDEB", "source"] == "db1"
-        )
+        assert result.var.loc["PEPTIDEA", "source"] == "db1;db2"
+        assert result.var.loc["PEPTIDEB", "source"] == "db1"
 
     def test_keep_var_cols_with_nan_values(self):
         """NaN entries in a kept column are dropped before
@@ -384,7 +408,9 @@ class TestSummarizeModifications:
             },
         )
         result = summarize_modifications(
-            adata, keep_var_cols=["note"], inplace=False,
+            adata,
+            keep_var_cols=["note"],
+            inplace=False,
         )
         assert result.var.loc["PEPTIDEA", "note"] == "x"
         assert result.var.loc["PEPTIDEB", "note"] == "y"
@@ -398,7 +424,9 @@ class TestSummarizeModifications:
             },
         )
         result = summarize_modifications(
-            adata, keep_var_cols=["note"], inplace=False,
+            adata,
+            keep_var_cols=["note"],
+            inplace=False,
         )
         assert pd.isna(
             result.var.loc["PEPTIDEA", "note"],
@@ -418,12 +446,15 @@ class TestSummarizeModifications:
         adata = _make_peptide_adata(X=X, obs_names=["s1"])
 
         result = summarize_modifications(
-            adata, method="sum",
-            zero_to_na=True, skip_na=True,
+            adata,
+            method="sum",
+            zero_to_na=True,
+            skip_na=True,
             inplace=False,
         )
         np.testing.assert_allclose(
-            result.X, [[2.0, 7.0]],
+            result.X,
+            [[2.0, 7.0]],
         )
 
     def test_zero_to_na_with_skip_na_false(self):
@@ -433,8 +464,10 @@ class TestSummarizeModifications:
         adata = _make_peptide_adata(X=X, obs_names=["s1"])
 
         result = summarize_modifications(
-            adata, method="sum",
-            zero_to_na=True, skip_na=False,
+            adata,
+            method="sum",
+            zero_to_na=True,
+            skip_na=False,
             inplace=False,
         )
         assert np.isnan(result.X[0, 0])
@@ -451,11 +484,14 @@ class TestSummarizeModifications:
         adata = _make_peptide_adata(X=X, obs_names=["s1"])
 
         result = summarize_modifications(
-            adata, method="sum",
-            fill_na=0.0, inplace=False,
+            adata,
+            method="sum",
+            fill_na=0.0,
+            inplace=False,
         )
         np.testing.assert_allclose(
-            result.X, [[2.0, 7.0]],
+            result.X,
+            [[2.0, 7.0]],
         )
 
     def test_fill_na_with_nonzero_value(self):
@@ -465,11 +501,14 @@ class TestSummarizeModifications:
         adata = _make_peptide_adata(X=X, obs_names=["s1"])
 
         result = summarize_modifications(
-            adata, method="sum",
-            fill_na=100.0, inplace=False,
+            adata,
+            method="sum",
+            fill_na=100.0,
+            inplace=False,
         )
         np.testing.assert_allclose(
-            result.X[0, 0], 200.0,
+            result.X[0, 0],
+            200.0,
         )
 
     # --------------------------------------------------------------
@@ -481,14 +520,15 @@ class TestSummarizeModifications:
         layer instead of .X."""
         adata = _make_peptide_adata()
         layer_data = np.array(
-            [[10.0, 20.0, 30.0, 40.0],
-             [50.0, 60.0, 70.0, 80.0]],
+            [[10.0, 20.0, 30.0, 40.0], [50.0, 60.0, 70.0, 80.0]],
         )
         adata.layers["raw"] = layer_data
 
         result = summarize_modifications(
-            adata, layer="raw",
-            method="sum", inplace=False,
+            adata,
+            layer="raw",
+            method="sum",
+            inplace=False,
         )
         np.testing.assert_allclose(
             result.X,
@@ -504,7 +544,9 @@ class TestSummarizeModifications:
         stdout."""
         adata = _make_peptide_adata()
         summarize_modifications(
-            adata, verbose=True, inplace=False,
+            adata,
+            verbose=True,
+            inplace=False,
         )
         captured = capsys.readouterr().out
         assert "Stripping modifications" in captured
@@ -515,7 +557,9 @@ class TestSummarizeModifications:
         """verbose=False produces no stdout output."""
         adata = _make_peptide_adata()
         summarize_modifications(
-            adata, verbose=False, inplace=False,
+            adata,
+            verbose=False,
+            inplace=False,
         )
         captured = capsys.readouterr().out
         assert captured == ""
@@ -531,7 +575,9 @@ class TestSummarizeModifications:
         assert sparse.issparse(adata.X)
 
         result = summarize_modifications(
-            adata, method="sum", inplace=False,
+            adata,
+            method="sum",
+            inplace=False,
         )
         assert sparse.issparse(result.X)
 
@@ -542,13 +588,16 @@ class TestSummarizeModifications:
         adata.X = sparse.csr_matrix(adata.X)
 
         result = summarize_modifications(
-            adata, method="sum", inplace=False,
+            adata,
+            method="sum",
+            inplace=False,
         )
         expected = np.array(
             [[3.0, 7.0], [11.0, 15.0]],
         )
         np.testing.assert_allclose(
-            result.X.toarray(), expected,
+            result.X.toarray(),
+            expected,
         )
 
     def test_sparse_inplace_preserves_sparsity(self):
@@ -565,7 +614,9 @@ class TestSummarizeModifications:
         assert not sparse.issparse(adata.X)
 
         result = summarize_modifications(
-            adata, method="sum", inplace=False,
+            adata,
+            method="sum",
+            inplace=False,
         )
         assert not sparse.issparse(result.X)
 
@@ -578,16 +629,13 @@ class TestSummarizeModifications:
         stripped sequence group."""
         adata = _make_peptide_adata()
         result = summarize_modifications(
-            adata, inplace=False,
+            adata,
+            inplace=False,
         )
 
-        val_a = result.var.loc[
-            "PEPTIDEA", "n_peptidoforms"
-        ]
+        val_a = result.var.loc["PEPTIDEA", "n_peptidoforms"]
         assert val_a == 2
-        val_b = result.var.loc[
-            "PEPTIDEB", "n_peptidoforms"
-        ]
+        val_b = result.var.loc["PEPTIDEB", "n_peptidoforms"]
         assert val_b == 2
 
     def test_n_peptidoforms_single_variant(self):
@@ -602,22 +650,20 @@ class TestSummarizeModifications:
             obs_names=["s1"],
         )
         result = summarize_modifications(
-            adata, inplace=False,
+            adata,
+            inplace=False,
         )
-        assert (
-            result.var.loc["SOLO", "n_peptidoforms"] == 1
-        )
+        assert result.var.loc["SOLO", "n_peptidoforms"] == 1
 
     def test_n_peptidoforms_three_variants(self):
         """Three peptidoforms sharing the same stripped
         sequence."""
         adata = _make_single_group_adata()
         result = summarize_modifications(
-            adata, inplace=False,
+            adata,
+            inplace=False,
         )
-        assert (
-            result.var.loc["SEQA", "n_peptidoforms"] == 3
-        )
+        assert result.var.loc["SEQA", "n_peptidoforms"] == 3
 
     # --------------------------------------------------------------
     # n_modifications (position-aware counting)
@@ -628,16 +674,13 @@ class TestSummarizeModifications:
         modification."""
         adata = _make_peptide_adata()
         result = summarize_modifications(
-            adata, inplace=False,
+            adata,
+            inplace=False,
         )
 
-        val_a = result.var.loc[
-            "PEPTIDEA", "n_modifications"
-        ]
+        val_a = result.var.loc["PEPTIDEA", "n_modifications"]
         assert val_a == 1
-        val_b = result.var.loc[
-            "PEPTIDEB", "n_modifications"
-        ]
+        val_b = result.var.loc["PEPTIDEB", "n_modifications"]
         assert val_b == 1
 
     def test_n_modifications_unmodified_contributes_zero(
@@ -654,11 +697,10 @@ class TestSummarizeModifications:
             obs_names=["s1"],
         )
         result = summarize_modifications(
-            adata, inplace=False,
+            adata,
+            inplace=False,
         )
-        assert (
-            result.var.loc["BARE", "n_modifications"] == 0
-        )
+        assert result.var.loc["BARE", "n_modifications"] == 0
 
     def test_n_modifications_same_mod_same_pos_dedup(self):
         """Same modification at same position across
@@ -675,11 +717,10 @@ class TestSummarizeModifications:
             obs_names=["s1"],
         )
         result = summarize_modifications(
-            adata, inplace=False,
+            adata,
+            inplace=False,
         )
-        val = result.var.loc[
-            "ABCDEF", "n_modifications"
-        ]
+        val = result.var.loc["ABCDEF", "n_modifications"]
         assert val == 2
 
     def test_n_modifications_same_text_different_pos(self):
@@ -697,11 +738,10 @@ class TestSummarizeModifications:
             obs_names=["s1"],
         )
         result = summarize_modifications(
-            adata, inplace=False,
+            adata,
+            inplace=False,
         )
-        assert (
-            result.var.loc["ABCD", "n_modifications"] == 2
-        )
+        assert result.var.loc["ABCD", "n_modifications"] == 2
 
     def test_n_modifications_multiple_mods_in_one_peptide(
         self,
@@ -717,11 +757,10 @@ class TestSummarizeModifications:
             obs_names=["s1"],
         )
         result = summarize_modifications(
-            adata, inplace=False,
+            adata,
+            inplace=False,
         )
-        assert (
-            result.var.loc["ABC", "n_modifications"] == 2
-        )
+        assert result.var.loc["ABC", "n_modifications"] == 2
 
     # --------------------------------------------------------------
     # Custom mod_regex
@@ -743,18 +782,16 @@ class TestSummarizeModifications:
             obs_names=["s1"],
         )
         result = summarize_modifications(
-            adata, mod_regex=r"\[.*?\]",
-            method="sum", inplace=False,
+            adata,
+            mod_regex=r"\[.*?\]",
+            method="sum",
+            inplace=False,
         )
         assert list(result.var_names) == ["PEPTIDE"]
         np.testing.assert_allclose(result.X, [[6.0]])
-        val_pf = result.var.loc[
-            "PEPTIDE", "n_peptidoforms"
-        ]
+        val_pf = result.var.loc["PEPTIDE", "n_peptidoforms"]
         assert val_pf == 3
-        val_nm = result.var.loc[
-            "PEPTIDE", "n_modifications"
-        ]
+        val_nm = result.var.loc["PEPTIDE", "n_modifications"]
         assert val_nm == 2
 
     def test_custom_mod_regex_no_matches(self):
@@ -762,8 +799,10 @@ class TestSummarizeModifications:
         through unchanged."""
         adata = _make_peptide_adata()
         result = summarize_modifications(
-            adata, mod_regex=r"\[NOMATCH\]",
-            method="sum", inplace=False,
+            adata,
+            mod_regex=r"\[NOMATCH\]",
+            method="sum",
+            inplace=False,
         )
         assert result.shape[1] == 4
 
@@ -775,7 +814,8 @@ class TestSummarizeModifications:
         """Protein-level AnnData raises ValueError."""
         adata = _make_protein_level_adata()
         with pytest.raises(
-            ValueError, match="peptide-level",
+            ValueError,
+            match="peptide-level",
         ):
             summarize_modifications(adata)
 
@@ -784,7 +824,8 @@ class TestSummarizeModifications:
         ValueError."""
         adata = _make_peptide_adata()
         with pytest.raises(
-            ValueError, match="method must be one of",
+            ValueError,
+            match="method must be one of",
         ):
             summarize_modifications(adata, method="min")
 
@@ -797,7 +838,9 @@ class TestSummarizeModifications:
             match="Cannot set both zero_to_na and fill_na",
         ):
             summarize_modifications(
-                adata, zero_to_na=True, fill_na=0.0,
+                adata,
+                zero_to_na=True,
+                fill_na=0.0,
             )
 
     def test_error_conflicting_protein_ids(self):
@@ -812,10 +855,12 @@ class TestSummarizeModifications:
             obs_names=["s1"],
         )
         with pytest.raises(
-            ValueError, match="multiple protein_ids",
+            ValueError,
+            match="multiple protein_ids",
         ):
             summarize_modifications(
-                adata, inplace=False,
+                adata,
+                inplace=False,
             )
 
     def test_error_keep_var_cols_missing_column(self):
@@ -823,10 +868,12 @@ class TestSummarizeModifications:
         raises KeyError."""
         adata = _make_peptide_adata()
         with pytest.raises(
-            KeyError, match="not found in adata.var",
+            KeyError,
+            match="not found in adata.var",
         ):
             summarize_modifications(
-                adata, keep_var_cols=["nonexistent"],
+                adata,
+                keep_var_cols=["nonexistent"],
             )
 
     def test_error_keep_var_cols_multiple_missing(self):
@@ -834,12 +881,14 @@ class TestSummarizeModifications:
         reported."""
         adata = _make_peptide_adata()
         with pytest.raises(
-            KeyError, match="nonexistent",
+            KeyError,
+            match="nonexistent",
         ):
             summarize_modifications(
                 adata,
                 keep_var_cols=[
-                    "nonexistent", "also_bad",
+                    "nonexistent",
+                    "also_bad",
                 ],
             )
 
@@ -848,10 +897,12 @@ class TestSummarizeModifications:
         ValueError."""
         adata = _make_peptide_adata()
         with pytest.raises(
-            ValueError, match="reserved columns",
+            ValueError,
+            match="reserved columns",
         ):
             summarize_modifications(
-                adata, keep_var_cols=["peptide_id"],
+                adata,
+                keep_var_cols=["peptide_id"],
             )
 
     def test_error_keep_var_cols_reserved_protein_id(self):
@@ -859,10 +910,12 @@ class TestSummarizeModifications:
         ValueError."""
         adata = _make_peptide_adata()
         with pytest.raises(
-            ValueError, match="reserved columns",
+            ValueError,
+            match="reserved columns",
         ):
             summarize_modifications(
-                adata, keep_var_cols=["protein_id"],
+                adata,
+                keep_var_cols=["protein_id"],
             )
 
     def test_error_keep_var_cols_reserved_n_peptidoforms(
@@ -876,7 +929,8 @@ class TestSummarizeModifications:
             },
         )
         with pytest.raises(
-            ValueError, match="reserved columns",
+            ValueError,
+            match="reserved columns",
         ):
             summarize_modifications(
                 adata,
@@ -894,7 +948,8 @@ class TestSummarizeModifications:
             },
         )
         with pytest.raises(
-            ValueError, match="reserved columns",
+            ValueError,
+            match="reserved columns",
         ):
             summarize_modifications(
                 adata,
@@ -906,10 +961,12 @@ class TestSummarizeModifications:
         descriptive message."""
         adata = _make_peptide_adata()
         with pytest.raises(
-            ValueError, match="Invalid mod_regex",
+            ValueError,
+            match="Invalid mod_regex",
         ):
             summarize_modifications(
-                adata, mod_regex=r"(unclosed",
+                adata,
+                mod_regex=r"(unclosed",
             )
 
     def test_error_layer_with_infinite_values(self):
@@ -917,15 +974,16 @@ class TestSummarizeModifications:
         upfront."""
         adata = _make_peptide_adata()
         layer_data = np.array(
-            [[1.0, np.inf, 3.0, 4.0],
-             [5.0, 6.0, 7.0, 8.0]],
+            [[1.0, np.inf, 3.0, 4.0], [5.0, 6.0, 7.0, 8.0]],
         )
         adata.layers["bad"] = layer_data
         with pytest.raises(
-            ValueError, match="infinite",
+            ValueError,
+            match="infinite",
         ):
             summarize_modifications(
-                adata, layer="bad",
+                adata,
+                layer="bad",
             )
 
     def test_var_column_named_stripped_not_clobbered(self):
@@ -937,7 +995,8 @@ class TestSummarizeModifications:
             },
         )
         result = summarize_modifications(
-            adata, keep_var_cols=["_stripped"],
+            adata,
+            keep_var_cols=["_stripped"],
             inplace=False,
         )
         assert "_stripped" in result.var.columns
@@ -962,7 +1021,8 @@ class TestSummarizeModifications:
         check_proteodata."""
         adata = _make_peptide_adata()
         result = summarize_modifications(
-            adata, inplace=False,
+            adata,
+            inplace=False,
         )
         check_proteodata(result)
 
@@ -971,7 +1031,8 @@ class TestSummarizeModifications:
         exactly."""
         adata = _make_peptide_adata()
         result = summarize_modifications(
-            adata, inplace=False,
+            adata,
+            inplace=False,
         )
 
         np.testing.assert_array_equal(
@@ -984,7 +1045,8 @@ class TestSummarizeModifications:
         protein_id (no multi-mapping)."""
         adata = _make_peptide_adata()
         result = summarize_modifications(
-            adata, inplace=False,
+            adata,
+            inplace=False,
         )
 
         for pid in result.var["protein_id"]:
@@ -1001,11 +1063,14 @@ class TestSummarizeModifications:
         n = np.nan
         X = np.array([[n, n, n, n]])
         adata = _make_peptide_adata(
-            X=X, obs_names=["s1"],
+            X=X,
+            obs_names=["s1"],
         )
 
         result = summarize_modifications(
-            adata, method="sum", inplace=False,
+            adata,
+            method="sum",
+            inplace=False,
         )
         assert np.all(np.isnan(result.X))
 
@@ -1015,11 +1080,14 @@ class TestSummarizeModifications:
         n = np.nan
         X = np.array([[n, n, n, n]])
         adata = _make_peptide_adata(
-            X=X, obs_names=["s1"],
+            X=X,
+            obs_names=["s1"],
         )
 
         result = summarize_modifications(
-            adata, method="mean", inplace=False,
+            adata,
+            method="mean",
+            inplace=False,
         )
         assert np.all(np.isnan(result.X))
 
@@ -1028,12 +1096,15 @@ class TestSummarizeModifications:
         all-NaN output for sum."""
         X = np.zeros((1, 4))
         adata = _make_peptide_adata(
-            X=X, obs_names=["s1"],
+            X=X,
+            obs_names=["s1"],
         )
 
         result = summarize_modifications(
-            adata, method="sum",
-            zero_to_na=True, inplace=False,
+            adata,
+            method="sum",
+            zero_to_na=True,
+            inplace=False,
         )
         assert np.all(np.isnan(result.X))
 
@@ -1041,21 +1112,23 @@ class TestSummarizeModifications:
         """Each observation is aggregated
         independently."""
         X = np.array(
-            [[1.0, 2.0, 3.0, 4.0],
-             [10.0, 20.0, 30.0, 40.0],
-             [100.0, 200.0, 300.0, 400.0]],
+            [
+                [1.0, 2.0, 3.0, 4.0],
+                [10.0, 20.0, 30.0, 40.0],
+                [100.0, 200.0, 300.0, 400.0],
+            ],
         )
         adata = _make_peptide_adata(
             X=X,
             obs_names=["s1", "s2", "s3"],
         )
         result = summarize_modifications(
-            adata, method="sum", inplace=False,
+            adata,
+            method="sum",
+            inplace=False,
         )
         expected = np.array(
-            [[3.0, 7.0],
-             [30.0, 70.0],
-             [300.0, 700.0]],
+            [[3.0, 7.0], [30.0, 70.0], [300.0, 700.0]],
         )
         np.testing.assert_allclose(result.X, expected)
 
@@ -1064,14 +1137,15 @@ class TestSummarizeModifications:
         observations."""
         n = np.nan
         X = np.array(
-            [[1.0, n, 3.0, 4.0],
-             [n, 6.0, 7.0, 8.0]],
+            [[1.0, n, 3.0, 4.0], [n, 6.0, 7.0, 8.0]],
         )
         adata = _make_peptide_adata(X=X)
 
         result = summarize_modifications(
-            adata, method="sum",
-            skip_na=True, inplace=False,
+            adata,
+            method="sum",
+            skip_na=True,
+            inplace=False,
         )
         np.testing.assert_allclose(
             result.X,
@@ -1083,14 +1157,15 @@ class TestSummarizeModifications:
         independently."""
         n = np.nan
         X = np.array(
-            [[1.0, n, 3.0, 4.0],
-             [5.0, 6.0, 7.0, 8.0]],
+            [[1.0, n, 3.0, 4.0], [5.0, 6.0, 7.0, 8.0]],
         )
         adata = _make_peptide_adata(X=X)
 
         result = summarize_modifications(
-            adata, method="sum",
-            skip_na=False, inplace=False,
+            adata,
+            method="sum",
+            skip_na=False,
+            inplace=False,
         )
         assert np.isnan(result.X[0, 0])
         np.testing.assert_allclose(result.X[0, 1], 7.0)
@@ -1108,10 +1183,13 @@ class TestSummarizeModifications:
         )
 
         result = summarize_modifications(
-            adata, method="sum",
-            skip_na=True, inplace=False,
+            adata,
+            method="sum",
+            skip_na=True,
+            inplace=False,
         )
         assert sparse.issparse(result.X)
         np.testing.assert_allclose(
-            result.X.toarray(), [[1.0, 7.0]],
+            result.X.toarray(),
+            [[1.0, 7.0]],
         )

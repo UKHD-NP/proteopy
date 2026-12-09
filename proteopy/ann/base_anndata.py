@@ -45,7 +45,9 @@ def obs(
     check_proteodata(adata)
 
     if df_on not in df.columns:
-        raise ValueError(f"Column '{df_on}' not found in annotation dataframe.")
+        raise ValueError(
+            f"Column '{df_on}' not found in annotation dataframe."
+        )
 
     adata_target = adata if inplace else adata.copy()
     obs = adata_target.obs.copy()
@@ -80,7 +82,9 @@ def obs(
             RuntimeWarning,
             stacklevel=2,
         )
-        df_local = df_local.drop_duplicates(subset="_obs_merge_key", keep="first")
+        df_local = df_local.drop_duplicates(
+            subset="_obs_merge_key", keep="first"
+        )
 
     obs_keys = set(obs_reset["_obs_merge_key"].tolist())
     df_keys = set(df_local["_obs_merge_key"].tolist())
@@ -194,7 +198,9 @@ def var(
     check_proteodata(adata)
 
     if df_on not in df.columns:
-        raise ValueError(f"Column '{df_on}' not found in annotation dataframe.")
+        raise ValueError(
+            f"Column '{df_on}' not found in annotation dataframe."
+        )
 
     adata_target = adata if inplace else adata.copy()
     var_df = adata_target.var.copy()
@@ -228,7 +234,9 @@ def var(
             RuntimeWarning,
             stacklevel=2,
         )
-        df_local = df_local.drop_duplicates(subset="_var_merge_key", keep="first")
+        df_local = df_local.drop_duplicates(
+            subset="_var_merge_key", keep="first"
+        )
 
     var_keys = set(var_reset["_var_merge_key"].tolist())
     df_keys = set(df_local["_var_merge_key"].tolist())

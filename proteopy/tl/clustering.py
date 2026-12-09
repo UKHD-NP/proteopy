@@ -347,8 +347,8 @@ def hclustv_tree(
 def hclustv_cluster_ann(
     adata: ad.AnnData,
     k: int,
-    linkage_key: str = 'auto',
-    values_key: str = 'auto',
+    linkage_key: str = "auto",
+    values_key: str = "auto",
     inplace: bool = True,
     key_added: str | None = None,
     verbose: bool = True,
@@ -501,7 +501,7 @@ def hclustv_cluster_ann(
 
 def hclustv_profiles(
     adata: ad.AnnData,
-    cluster_key: str = 'auto',
+    cluster_key: str = "auto",
     layer: str | None = None,
     group_by: str | None = None,
     method: str = "median",
@@ -595,9 +595,7 @@ def hclustv_profiles(
 
     method = method.lower()
     if method not in ("mean", "median"):
-        raise ValueError(
-            f"method must be 'mean' or 'median', got '{method}'."
-        )
+        raise ValueError(f"method must be 'mean' or 'median', got '{method}'.")
 
     resolved_key = _resolve_hclustv_cluster_key(
         adata,
@@ -654,7 +652,9 @@ def hclustv_profiles(
     clusters = sorted(clusters)
 
     if len(clusters) == 0:
-        raise ValueError("No cluster assignments found in the specified column.")
+        raise ValueError(
+            "No cluster assignments found in the specified column."
+        )
 
     # Compute profiles for each cluster
     cluster_profiles = {}

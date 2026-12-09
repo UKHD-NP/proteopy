@@ -63,4 +63,4 @@ def detect_separator_from_extension(file_path: str | Path) -> str:
             f"Cannot auto-detect separator for extension '{suffix}'. "
             "Supported extensions: .csv, .tsv. "
             "Please provide the `sep` parameter explicitly."
-            )
+        )

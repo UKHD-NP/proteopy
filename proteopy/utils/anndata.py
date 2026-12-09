@@ -39,11 +39,9 @@ def _axis_len(a, axis: int = 0) -> int:
         return int(len(a))
     except Exception as e:
         raise TypeError(
-            (
-                "Object of type "
-                f"{type(a)!r} does not expose a usable "
-                f"length along axis {axis}."
-            )
+            "Object of type "
+            f"{type(a)!r} does not expose a usable "
+            f"length along axis {axis}."
         ) from e
 
 
@@ -67,11 +65,9 @@ def _check_axis_synchronization(adata: AnnData) -> None:
     # obs axis
     if len(adata.obs) != len(adata.obs_names):
         raise ValueError(
-            (
-                "Length of obs "
-                f"({len(adata.obs)}) does not match length of obs_names "
-                f"({len(adata.obs_names)})."
-            )
+            "Length of obs "
+            f"({len(adata.obs)}) does not match length of obs_names "
+            f"({len(adata.obs_names)})."
         )
     if not adata.obs.index.equals(adata.obs_names):
         raise ValueError("obs.index must exactly match obs_names.")
@@ -79,11 +75,9 @@ def _check_axis_synchronization(adata: AnnData) -> None:
     # var axis
     if len(adata.var) != len(adata.var_names):
         raise ValueError(
-            (
-                "Length of var "
-                f"({len(adata.var)}) does not match length of var_names "
-                f"({len(adata.var_names)})."
-            )
+            "Length of var "
+            f"({len(adata.var)}) does not match length of var_names "
+            f"({len(adata.var_names)})."
         )
     if not adata.var.index.equals(adata.var_names):
         raise ValueError("var.index must exactly match var_names.")
@@ -93,10 +87,8 @@ def _check_axis_synchronization(adata: AnnData) -> None:
         n0 = _axis_len(arr, 0)
         if n0 != adata.n_obs:
             raise ValueError(
-                (
-                    f"obsm['{key}'] must have first dimension equal to "
-                    f"n_obs ({adata.n_obs}), but has {n0}."
-                )
+                f"obsm['{key}'] must have first dimension equal to "
+                f"n_obs ({adata.n_obs}), but has {n0}."
             )
 
     # varm dimensions
@@ -104,10 +96,8 @@ def _check_axis_synchronization(adata: AnnData) -> None:
         n0 = _axis_len(arr, 0)
         if n0 != adata.n_vars:
             raise ValueError(
-                (
-                    f"varm['{key}'] must have first dimension equal to "
-                    f"n_vars ({adata.n_vars}), but has {n0}."
-                )
+                f"varm['{key}'] must have first dimension equal to "
+                f"n_vars ({adata.n_vars}), but has {n0}."
             )
 
 
@@ -131,6 +121,7 @@ def _check_uniqueness(adata: AnnData, warn_only: bool = False) -> None:
     warn_only : bool, optional (default: False)
         If True, duplicates will only trigger warnings instead of errors.
     """
+
     def _handle_duplicates(axis_name: str, index):
         dup_mask = index.duplicated()
         if dup_mask.any():
@@ -266,8 +257,7 @@ def _check_obs_requirements(adata, raise_error):
         )
 
     misplaced_in_obs = [
-        col for col in ("protein_id", "peptide_id")
-        if col in obs.columns
+        col for col in ("protein_id", "peptide_id") if col in obs.columns
     ]
     if misplaced_in_obs:
         return _validation_fail(
@@ -483,6 +473,7 @@ def check_proteodata(
 # sanitize_obs_cols helpers
 # ------------------------------------------------------------------
 
+
 def _is_missing(x):
     """Return True if *x* is a pandas-recognised missing value."""
     try:
@@ -508,7 +499,9 @@ def _to_jsonish(x, jsonize_complex):
             x = sorted(list(x))
         try:
             return json.dumps(
-                x, default=str, ensure_ascii=False,
+                x,
+                default=str,
+                ensure_ascii=False,
             )
         except Exception:
             return str(x)
@@ -518,26 +511,24 @@ def _to_jsonish(x, jsonize_complex):
 def _coerce_series(s, jsonize_complex):
     """Coerce a single Series to an HDF5-writable dtype."""
     if pd.api.types.is_bool_dtype(s):
-        return s.astype('boolean')
+        return s.astype("boolean")
     if pd.api.types.is_integer_dtype(s):
-        return s.astype('int64')
+        return s.astype("int64")
     if pd.api.types.is_float_dtype(s):
-        return s.astype('float64')
+        return s.astype("float64")
     if isinstance(s.dtype, pd.CategoricalDtype):
         return s
 
     if pd.api.types.is_object_dtype(s):
         only_strings = s.map(
-            lambda x: isinstance(
-                x, (str, np.str_)
-            ) or _is_missing(x)
+            lambda x: isinstance(x, (str, np.str_)) or _is_missing(x)
         ).all()
         if only_strings:
-            return s.astype('object')
+            return s.astype("object")
 
         out = s.map(
             lambda x: _to_jsonish(x, jsonize_complex),
-        ).astype('object')
+        ).astype("object")
         return out
 
     return s
@@ -547,7 +538,7 @@ def sanitize_obs_cols(
     adata,
     jsonize_complex=True,
 ):
-    '''Sanitize anndata columns (in-place).
+    """Sanitize anndata columns (in-place).
 
     Makes all columns of adata.obs HDF5-writable by
     converting unsupported types.
@@ -563,7 +554,7 @@ def sanitize_obs_cols(
     Args:
         jsonize_complex (bool): JSON-serialize
             lists/dicts/sets in object columns.
-    '''
+    """
     if adata.obs is not None and len(adata.obs.columns):
         obs = adata.obs.copy()
         for c in obs.columns:

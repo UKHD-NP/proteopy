@@ -32,7 +32,10 @@ class BinaryClusterTree:
         def __str__(self):
             left_val = self.left.value if self.left else None
             right_val = self.right.value if self.right else None
-            repr = f"Node {self.value}: children: left={left_val}, right={right_val}"
+            repr = (
+                f"Node {self.value}: children: "
+                f"left={left_val}, right={right_val}"
+            )
             return repr
 
         def is_leaf(self):
@@ -141,7 +144,8 @@ class BinaryClusterTree:
         match constructor["type"]:
 
             case "sklearn_agglomerative_clustering":
-                # Create binary tree from sklearn.cluster.AgglomerativeClustering object
+                # Create binary tree from
+                # sklearn.cluster.AgglomerativeClustering object
                 # From leaves up to root
                 # leaves -> labels
                 # nodes -> cluster numbers
@@ -241,7 +245,8 @@ class BinaryClusterTree:
         if merge_idx < 0:
             raise ValueError(merge_idx)
 
-        # Current merge creates node with value = n_samples + merge_idx (cluster ID)
+        # Current merge creates node with
+        # value = n_samples + merge_idx (cluster ID)
         left_child_id, right_child_id = children[merge_idx]
         node = BinaryClusterTree.Node(
             value=n_samples + merge_idx, height=heights[merge_idx]

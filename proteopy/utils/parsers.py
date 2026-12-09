@@ -1,6 +1,5 @@
 import re
 import warnings
-from typing import Dict, Optional, List
 
 import anndata as ad
 import numpy as np
@@ -16,7 +15,7 @@ STAT_TEST_METHOD_LABELS = {
 }
 
 
-def parse_tumor_subclass(
+def parse_tumor_subclass(  # noqa: C901
     df: pd.DataFrame, col: str = "tumor_class"
 ) -> pd.DataFrame:
     """
@@ -85,7 +84,8 @@ def parse_tumor_subclass(
 
     def strip_wrappers(s: str) -> str:
         s = s.strip()
-        # remove enclosing brackets or parentheses only if they enclose the whole chunk
+        # remove enclosing brackets or parentheses only if they enclose the
+        # whole chunk
         if len(s) >= 2 and (
             (s[0] == "[" and s[-1] == "]") or (s[0] == "(" and s[-1] == ")")
         ):
@@ -157,7 +157,8 @@ def parse_tumor_subclass(
                     subclass_val = normalize_case(m.group(0))
                     record_span(m)
 
-            # 2) subtype (first bracketed, then 'subtype ...', then '... subtype')
+            # 2) subtype (first bracketed, then 'subtype ...',
+            #    then '... subtype')
             if subtype_val is None:
                 m = subtype_bracket_pat.search(chunk_work)
                 if m:
@@ -190,8 +191,10 @@ def parse_tumor_subclass(
                 rest_parts.append(residual)
 
             if remaining_next is None:
-                # Final chunk: this defines main_tumor_type (after removing matched parts)
-                # If residual is empty (i.e., the entire chunk was a match), fall back to cleaned chunk
+                # Final chunk: this defines main_tumor_type (after removing
+                # matched parts)
+                # If residual is empty (i.e., the entire chunk was a match),
+                # fall back to cleaned chunk
                 main_tumor_type = (
                     residual if residual else strip_wrappers(chunk_work)
                 )
@@ -255,7 +258,8 @@ def diann_run(s, warn=False):
         return "Run_" + match.group(1)
 
     match = re.search(
-        r"(?<=_)(?:N?\d{2,5}(?:_[A-Za-z0-9]+)*_[A-Za-z]+|N?\d{5}|N?\d{2}_\d{4}[A-Za-z]?_[A-Za-z]+)(?=_T1_DIA)",
+        r"(?<=_)(?:N?\d{2,5}(?:_[A-Za-z0-9]+)*_[A-Za-z]+|N?\d{5}|"
+        r"N?\d{2}_\d{4}[A-Za-z]?_[A-Za-z]+)(?=_T1_DIA)",
         s,
     )
     if match:
@@ -504,7 +508,8 @@ def _resolve_hclustv_keys(
             if linkage_components != values_components:
                 raise ValueError(
                     f"Auto-detected keys have mismatched components. "
-                    f"linkage_key '{linkage_key}' has (group_by, hash, layer) = "
+                    f"linkage_key '{linkage_key}' has "
+                    "(group_by, hash, layer) = "
                     f"{linkage_components}, but values_key '{values_key}' has "
                     f"{values_components}. Please specify keys explicitly."
                 )

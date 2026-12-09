@@ -2,7 +2,6 @@ import re
 import inspect
 from functools import partial, update_wrapper
 from textwrap import dedent
-from typing import Dict, Set, Optional
 
 # -----------------------
 # Docstring utilities
@@ -11,8 +10,14 @@ from typing import Dict, Set, Optional
 _NUMPY_START = re.compile(r"^\s*Parameters\s*\Z", re.IGNORECASE)
 _NUMPY_EXAMPLES = re.compile(r"^\s*Examples?\s*\Z", re.IGNORECASE)
 _GOOGLE_START = re.compile(r"^\s*Args:\s*\Z")
-_REST_PARAM = lambda name: re.compile(rf"^\s*:param\s+{re.escape(name)}\s*:")
-_REST_TYPE = lambda name: re.compile(rf"^\s*:type\s+{re.escape(name)}\s*:")
+
+
+def _REST_PARAM(name):
+    return re.compile(rf"^\s*:param\s+{re.escape(name)}\s*:")
+
+
+def _REST_TYPE(name):
+    return re.compile(rf"^\s*:type\s+{re.escape(name)}\s*:")
 
 
 def _numpy_param_re(name):  # e.g. "greeting : str" or just "greeting"
@@ -29,7 +34,8 @@ def _google_param_re(name):  # e.g. "greeting (str):" or "greeting:"
 def _strip_block_at(lines, start_idx, base_indent_str):
     """
     Remove a parameter block starting at start_idx.
-    A block is the start line plus following lines that are more indented (or blank).
+    A block is the start line plus following lines that are more indented
+    (or blank).
     """
 
     def indent_of(s: str) -> int:
@@ -128,11 +134,13 @@ def _remove_rest_param_lines(lines, name):
 
 
 def _format_fixed_note(fixed_map: dict[str, object], func_name: str) -> str:
-    # short, universal note appended to the docstring, now mentioning the original function
+    # short, universal note appended to the docstring, now mentioning the
+    # original function
     kv = ", ".join(f"{k}={v!r}" for k, v in fixed_map.items())
     return (
         "Note:\n"
-        f"    This function is a partial of `{func_name}`, with the following arguments fixed: {kv}."
+        f"    This function is a partial of `{func_name}`, with the "
+        f"following arguments fixed: {kv}."
     )
 
 
@@ -318,11 +326,14 @@ def partial_with_docsig(
 ):
     """
     Create a functools.partial that:
-      - inherits metadata (__name__, __module__, __qualname__, __wrapped__, etc.)
+      - inherits metadata (__name__, __module__, __qualname__, __wrapped__,
+        etc.)
       - removes fixed parameters from the displayed signature
-      - removes fixed parameters' entries from the docstring (NumPy/Google/reST styles)
+      - removes fixed parameters' entries from the docstring
+        (NumPy/Google/reST styles)
       - prunes __annotations__ for fixed parameters
-      - optionally appends a note mentioning the original function and fixed args
+      - optionally appends a note mentioning the original function and
+        fixed args
 
     Parameters
     ----------
@@ -362,7 +373,8 @@ def partial_with_docsig(
     if pruned_ann is not None:
         p.__annotations__ = pruned_ann
 
-    # Docstring: remove fixed params docs + append note with original function name
+    # Docstring: remove fixed params docs + append note with original
+    # function name
     original_doc = inspect.getdoc(func) or func.__doc__ or ""
     p.__doc__ = _prune_docstring(
         original_doc,

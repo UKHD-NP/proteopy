@@ -189,7 +189,9 @@ def hclustv_elbow(
     verbose: bool = True,
 ) -> Axes | None:
     """
-    Plot within-cluster sum of squares (elbow plot) for hierarchical clustering.
+    Plot within-cluster sum of squares (elbow plot) for hierarchical
+    clustering.
+
 
     Evaluates clustering by computing WCSS for cluster counts ranging from
     1 to ``k``. The "elbow" point where WCSS reduction diminishes suggests
@@ -311,7 +313,7 @@ def hclustv_elbow(
     return None
 
 
-def hclustv_profile_intensities(
+def hclustv_profile_intensities(  # noqa: C901
     adata: ad.AnnData,
     profiles: str | list[str] | None = None,
     profile_key: str = "auto",

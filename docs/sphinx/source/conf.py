@@ -4,7 +4,7 @@ copyright = (
     "Ian Dirk Fichtner, Isabell Bludau"
 )
 author = (
-    "Ian Dirk Fichtner, Isabell Bludau, " "BludauLab Neuropathology Heidelberg"
+    "Ian Dirk Fichtner, Isabell Bludau, BludauLab Neuropathology Heidelberg"
 )
 version = "0.1.1"
 release = "0.1.1"

@@ -1,7 +1,6 @@
 import re
 from collections import defaultdict
 from functools import partial
-from typing import List, Dict, Union, Optional
 from collections.abc import Callable
 
 import numpy as np

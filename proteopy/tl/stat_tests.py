@@ -201,7 +201,8 @@ def _perform_ttest(
     Returns
     -------
     dict
-        Results dictionary containing 'mean1', 'mean2', 'logfc', 'tstat', 'pval'.
+        Results dictionary containing 'mean1', 'mean2', 'logfc', 'tstat',
+        'pval'.
 
     Raises
     ------
@@ -619,7 +620,7 @@ METHOD_EXECUTORS = {
 }
 
 
-def differential_abundance(
+def differential_abundance(  # noqa: C901
     adata: AnnData,
     method: str = "ttest_two_sample",
     group_by: str = None,
@@ -839,7 +840,8 @@ def differential_abundance(
     if fill_na is not None:
         if not isinstance(fill_na, (int, float)):
             raise ValueError(
-                f"Parameter 'fill_na' must be a number, got {type(fill_na).__name__}."
+                "Parameter 'fill_na' must be a number, got "
+                f"{type(fill_na).__name__}."
             )
         X = np.nan_to_num(X, fill_na)
 

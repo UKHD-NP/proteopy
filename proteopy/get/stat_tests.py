@@ -19,7 +19,8 @@ def differential_abundance_df(
     sort_by: str | None = None,
 ) -> pd.DataFrame:
     """
-    Retrieve differential abundance results from ``.varm`` as a long-format DataFrame.
+    Retrieve differential abundance results from ``.varm`` as a
+    long-format DataFrame.
 
     Merges one or more test result DataFrames stored in ``adata.varm`` into a
     single tidy DataFrame with an added column identifying the source test.
@@ -56,8 +57,10 @@ def differential_abundance_df(
         - ``var_id``: Variable identifier (from ``adata.var_names``).
         - ``test_type``: The statistical test method (e.g., ``"welch"``).
         - ``group_by``: The ``.obs`` column used for grouping.
-        - ``design``: Underscore-separated design identifier (e.g., ``"A_vs_rest"``).
-        - ``design_label``: Human-readable description of what the test compares.
+        - ``design``: Underscore-separated design identifier (e.g.,
+          ``"A_vs_rest"``).
+        - ``design_label``: Human-readable description of what the test
+          compares.
         - ``mean1``: Mean expression in group 1.
         - ``mean2``: Mean expression in group 2.
         - ``logfc``: Log fold change.
@@ -189,8 +192,8 @@ def tests(adata: AnnData) -> pd.DataFrame:
     """
     Retrieve a summary of all differential abundance tests stored in ``.varm``.
 
-    Scans the ``.varm`` slots of the AnnData object for statistical test results
-    and returns a DataFrame summarizing the tests performed.
+    Scans the ``.varm`` slots of the AnnData object for statistical test
+    results and returns a DataFrame summarizing the tests performed.
 
     Parameters
     ----------
@@ -208,12 +211,17 @@ def tests(adata: AnnData) -> pd.DataFrame:
           ``"<test_type>;<group_by>;<design_mode>"`` or
           ``"<test_type>;<group_by>;<design_mode>;<layer>"``
           if a layer was used.
-        - ``test_type``: The statistical test type (e.g., ``"ttest_two_sample"``).
+        - ``test_type``: The statistical test type (e.g.,
+          ``"ttest_two_sample"``).
         - ``group_by``: The ``.obs`` column used for grouping.
-        - ``design``: Underscore-separated design identifier (e.g., ``"A_vs_rest"``).
-        - ``design_label``: Human-readable description of what the test compares.
+        - ``design``: Underscore-separated design identifier (e.g.,
+          ``"A_vs_rest"``).
+        - ``design_label``: Human-readable description of what the test
+          compares.
         - ``design_mode``: Either ``"one_vs_rest"`` or ``"one_vs_one"``.
-        - ``layer``: The layer used for the test, or ``None`` if ``.X`` was used.
+        - ``layer``: The layer used for the test, or ``None`` if ``.X`` was
+          used.
+
 
     Examples
     --------

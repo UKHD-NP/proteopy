@@ -23,10 +23,10 @@ def filter_axis(
     """
     Filter observations or variables based on non-missing value content.
 
-    This function filters the AnnData object along a specified axis (observations
-    or variables) based on the fraction or number of non-missing (np.nan) values.
-    Filtering can be performed globally or within groups defined by the `group_by`
-    parameter.
+    This function filters the AnnData object along a specified axis
+    (observations or variables) based on the fraction or number of
+    non-missing (np.nan) values. Filtering can be performed globally or
+    within groups defined by the `group_by` parameter.
 
     Parameters
     ----------
@@ -35,17 +35,17 @@ def filter_axis(
     axis : int
         The axis to filter on. `0` for observations, `1` for variables.
     min_fraction : float, optional
-        The minimum fraction of non-missing values required to keep an observation
-        or variable. If `group_by` is provided, this threshold is applied to the
-        maximum completeness across all groups.
+        The minimum fraction of non-missing values required to keep an
+        observation or variable. If `group_by` is provided, this threshold
+        is applied to the maximum completeness across all groups.
     min_count : int, optional
-        The minimum number of non-missing values required to keep an observation
-        or variable. If `group_by` is provided, this threshold is applied to the
-        maximum count across all groups.
+        The minimum number of non-missing values required to keep an
+        observation or variable. If `group_by` is provided, this threshold
+        is applied to the maximum count across all groups.
     group_by : str, optional
         A column key in `adata.obs` (if `axis=1`) or `adata.var` (if `axis=0`)
-        used for grouping before applying the filter. The maximum completeness or
-        count across the groups is used for filtering.
+        used for grouping before applying the filter. The maximum
+        completeness or count across the groups is used for filtering.
     zero_to_na : bool, optional
         If True, zeros in the data matrix are treated as missing values (NaN).
     inplace : bool, optional
@@ -235,7 +235,8 @@ def filter_proteins_by_peptide_count(
     Parameters
     ----------
     adata : anndata.AnnData
-        Annotated data matrix with a protein identifier column in ``adata.var``.
+        Annotated data matrix with a protein identifier column in
+        ``adata.var``.
     min_count : int or None, optional
         Keep peptides whose proteins have at least this many peptides.
     max_count : int or None, optional
@@ -615,7 +616,7 @@ def remove_contaminants(
     inplace=True,
 ):
     """
-    Remove variables whose protein identifier matches a contaminant FASTA entry.
+    Remove variables whose protein ID matches a contaminant FASTA entry.
 
     Parameters
     ----------
@@ -629,9 +630,9 @@ def remove_contaminants(
     protein_key : str, optional (default: "protein_id")
         Column in ``adata.var`` containing protein identifiers to match.
     header_parser : callable, optional
-        Function to extract protein IDs from FASTA headers. Defaults to splitting
-        the header on ``"|"`` and returning the second element, falling back to
-        the full header if not present.
+        Function to extract protein IDs from FASTA headers. Defaults to
+        splitting the header on ``"|"`` and returning the second element,
+        falling back to the full header if not present.
     inplace : bool, optional (default: False)
         If True, modify ``adata`` in place. Otherwise, return a filtered view.
 
@@ -654,7 +655,8 @@ def remove_contaminants(
             parsed = header_parser(record.id)
             if parsed == "":
                 warnings.warn(
-                    f"Header parser returned empty ID for record '{record.id}'.",
+                    "Header parser returned empty ID for record "
+                    f"'{record.id}'.",
                 )
                 continue
             contaminant_ids.add(parsed)
@@ -684,7 +686,8 @@ def remove_contaminants(
             contaminant_ids = _load_contaminant_ids_from_table(cont_path, "\t")
         case _:
             raise ValueError(
-                "Unsupported contaminant file type. Use FASTA (.fasta/.fa/.faa), "
+                "Unsupported contaminant file type. Use FASTA "
+                "(.fasta/.fa/.faa), "
                 "CSV (.csv), or TSV (.tsv).",
             )
 

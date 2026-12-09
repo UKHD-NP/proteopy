@@ -71,7 +71,7 @@ def _resolve_version_handler(version, dispatch):
     return dispatch[matched_key]
 
 
-def _read_diann_v1(
+def _read_diann_v1(  # noqa: C901
     diann_output_path,
     aggr_level,
     precursor_pval_max,
@@ -359,7 +359,7 @@ def _read_diann_v1(
     return adata
 
 
-def _read_diann_v1_9_1(
+def _read_diann_v1_9_1(  # noqa: C901
     diann_output_path,
     aggr_level,
     max_precursor_q=None,

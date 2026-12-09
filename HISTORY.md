@@ -110,6 +110,10 @@ and this project adheres to
   and Windows.
 - Bumped pre-commit hooks: pylint 4.1.4, black 26.10.1, pyupgrade
   3.22.0.
+- The whole codebase now passes the pre-commit lint hooks (pyupgrade,
+  black, flake8, pylint). Removed the `.flake8` list of legacy files
+  excluded from linting; functions above the complexity threshold are
+  marked `# noqa: C901` pending refactoring.
 - Moved and renamed the private matrix helper
   `utils.copf.reconstruct_corrs_df_symmetric_from_long_df` to
   `utils._matrix_wrangling.reconstruct_symmetric_matrix_from_long`

@@ -27,7 +27,7 @@ NAN_HATCH = "////"
 NAN_HATCH_COLOR = "#9e9e9e"
 
 
-def proteoform_scores(
+def proteoform_scores(  # noqa: C901
     adata: ad.AnnData,
     *,
     adj: bool = True,
@@ -300,7 +300,6 @@ def proteoform_scores(
             # highlight_prots may contain protein_id_key
             # values — resolve them to protein_ids.
             known_labels = set(mapping_df[protein_id_key])
-            resolved_pids = set()
             unknown = set(highlight_prots) - known_labels
             if unknown:
                 raise ValueError(

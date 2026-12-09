@@ -54,7 +54,6 @@ def obs(
     obs_reset = obs.reset_index()
 
     index_col = obs_reset.columns[0]
-    index_name = obs.index.name
 
     if obs_on == "index":
         merge_col = index_col
@@ -77,7 +76,8 @@ def obs(
             .tolist()
         )
         warnings.warn(
-            f"{len(duplicated_values)} duplicate key(s) in '{df_on}' detected; "
+            f"{len(duplicated_values)} duplicate key(s) in '{df_on}' "
+            "detected; "
             "keeping the first occurrence for each.",
             RuntimeWarning,
             stacklevel=2,
@@ -92,7 +92,8 @@ def obs(
     diff_df = df_keys.difference(obs_keys)
     if diff_df:
         warnings.warn(
-            f"{len(diff_df)} unique value(s) in '{df_on}' were absent in '{obs_on}' "
+            f"{len(diff_df)} unique value(s) in '{df_on}' were absent in "
+            f"'{obs_on}' "
             "and were ignored.",
             RuntimeWarning,
             stacklevel=2,
@@ -101,7 +102,8 @@ def obs(
     diff_obs = obs_keys.difference(df_keys)
     if diff_obs:
         warnings.warn(
-            f"{len(diff_obs)} value(s) in '{obs_on}' had no match in '{df_on}' "
+            f"{len(diff_obs)} value(s) in '{obs_on}' had no match in "
+            f"'{df_on}' "
             "and were filled with NaN.",
             RuntimeWarning,
             stacklevel=2,
@@ -229,7 +231,8 @@ def var(
             .tolist()
         )
         warnings.warn(
-            f"{len(duplicated_values)} duplicate key(s) in '{df_on}' detected; "
+            f"{len(duplicated_values)} duplicate key(s) in '{df_on}' "
+            "detected; "
             "keeping the first occurrence for each.",
             RuntimeWarning,
             stacklevel=2,
@@ -244,7 +247,8 @@ def var(
     diff_df = df_keys.difference(var_keys)
     if diff_df:
         warnings.warn(
-            f"{len(diff_df)} unique value(s) in '{df_on}' were absent in '{var_on}' "
+            f"{len(diff_df)} unique value(s) in '{df_on}' were absent in "
+            f"'{var_on}' "
             "and were ignored.",
             RuntimeWarning,
             stacklevel=2,
@@ -253,7 +257,8 @@ def var(
     diff_var = var_keys.difference(df_keys)
     if diff_var:
         warnings.warn(
-            f"{len(diff_var)} value(s) in '{var_on}' had no match in '{df_on}' "
+            f"{len(diff_var)} value(s) in '{var_on}' had no match in "
+            f"'{df_on}' "
             "and were filled with NaN.",
             RuntimeWarning,
             stacklevel=2,

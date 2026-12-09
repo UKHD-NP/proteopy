@@ -4,8 +4,11 @@ import matplotlib.pyplot as plt
 from matplotlib.colors import Colormap
 
 
-def _resolve_color_scheme(color_scheme, labels):
-    """Convert a user-supplied color scheme into a list matching `labels` order."""
+def _resolve_color_scheme(color_scheme, labels):  # noqa: C901
+    """
+    Convert a user-supplied color scheme into a list matching `labels`
+    order.
+    """
     labels_list = list(labels)
 
     if color_scheme is None:
@@ -42,7 +45,8 @@ def _resolve_color_scheme(color_scheme, labels):
             colors.append(color)
         if missing:
             raise ValueError(
-                f'No color provided for categories: {", ".join(map(str, missing))}.'
+                "No color provided for categories: "
+                f'{", ".join(map(str, missing))}.'
             )
         return colors
 
@@ -72,7 +76,8 @@ def _resolve_color_scheme(color_scheme, labels):
             return color_list * len(labels_list)
         if len(color_list) < len(labels_list):
             raise ValueError(
-                "color_scheme sequence must include at least as many colors as labels."
+                "color_scheme sequence must include at least as many "
+                "colors as labels."
             )
         return color_list[: len(labels_list)]
 
@@ -82,6 +87,6 @@ def _resolve_color_scheme(color_scheme, labels):
 
     raise TypeError(
         "color_scheme must be a sequence of colors, a Matplotlib colormap, a "
-        "callable returning colors, a dictionary mapping categories to colors, "
-        "or a named Matplotlib palette."
+        "callable returning colors, a dictionary mapping categories to "
+        "colors, or a named Matplotlib palette."
     )

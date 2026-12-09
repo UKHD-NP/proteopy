@@ -1805,7 +1805,7 @@ Show mean +/- std per group:
 )
 
 
-def n_samples_per_category(
+def n_samples_per_category(  # noqa: C901
     adata: ad.AnnData,
     category_key: str | Sequence[str],
     categories: Sequence[Any] | None = None,
@@ -1839,21 +1839,24 @@ def n_samples_per_category(
         ``True`` places lower counts on the left.
     order : Sequence[Any] | None
         Explicit order for the x-axis labels (values of the first category
-        column). Any levels not listed are appended afterwards in their intrinsic
-        order. When provided, ``ascending`` is ignored.
+        column). Any levels not listed are appended afterwards in their
+        intrinsic order. When provided, ``ascending`` is ignored.
     xlabel_rotation : float
         Rotation angle (degrees) applied to the x-axis tick labels.
     color_scheme : Any | None
-        Mapping, sequence, colormap name, or callable used to colour categories.
+        Mapping, sequence, colormap name, or callable used to colour
+        categories.
     figsize : tuple[float, float]
         Figure size (width, height) in inches used for
         :func:`matplotlib.pyplot.subplots`.
     show : bool
         Call :func:`matplotlib.pyplot.show` when ``True``.
     save : str | Path | None
-        Save the figure to the provided path (``str`` or :class:`~pathlib.Path``).
+        Save the figure to the provided path (``str`` or
+        :class:`~pathlib.Path``).
     ax : bool
-        Return the :class:`~matplotlib.axes.Axes` instead of displaying the plot.
+        Return the :class:`~matplotlib.axes.Axes` instead of displaying the
+        plot.
     """
     check_proteodata(adata)
 
@@ -2015,8 +2018,8 @@ def n_samples_per_category(
 
     if not show and save_path is None and not ax:
         warnings.warn(
-            "Function does not do anything. Enable `show`, provide a `save` path, "
-            "or set `ax=True`."
+            "Function does not do anything. Enable `show`, provide a `save` "
+            "path, or set `ax=True`."
         )
         plt.close(fig)
 
@@ -2044,8 +2047,8 @@ def n_cat1_per_cat2_hist(
         Annotated data matrix.
     first_category : str
         Column providing the secondary category from the same axis as
-        ``second_category``. Pass ``"index"`` to use ``adata.obs_names`` (``axis
-        == 0``) or ``adata.var_names`` (``axis == 1``).
+        ``second_category``. Pass ``"index"`` to use ``adata.obs_names``
+        (``axis == 0``) or ``adata.var_names`` (``axis == 1``).
     second_category : str
         Column name identifying the primary category. Resolved from
         ``adata.obs`` when ``axis == 0`` and ``adata.var`` when ``axis == 1``.
@@ -2055,8 +2058,8 @@ def n_cat1_per_cat2_hist(
     bin_width : float | None
         Optional histogram bin width. Must be positive when provided.
     bin_range : tuple[float, float] | None
-        Optional tuple ``(lower, upper)`` limiting the histogram bins. ``lower``
-        must be strictly smaller than ``upper``.
+        Optional tuple ``(lower, upper)`` limiting the histogram bins.
+        ``lower`` must be strictly smaller than ``upper``.
     print_stats : bool
         Print distribution statistics (mean, median, mode, variance, min, max).
     figsize : tuple[float, float]
@@ -2103,7 +2106,8 @@ def n_cat1_per_cat2_hist(
             or not all(np.isfinite(bin_range))
         ):
             raise TypeError(
-                "bin_range must be a tuple of two finite numbers (lower, upper)."
+                "bin_range must be a tuple of two finite numbers "
+                "(lower, upper)."
             )
         lower, upper = bin_range
         if lower >= upper:
@@ -2127,7 +2131,8 @@ def n_cat1_per_cat2_hist(
 
     if counts.empty:
         raise ValueError(
-            "No entries available to compute counts for the requested categories."
+            "No entries available to compute counts for the requested "
+            "categories."
         )
 
     if bin_width is None:
@@ -2176,7 +2181,10 @@ def n_cat1_per_cat2_hist(
     return _ax
 
 
-docstr_header = "Plot the distribution of the number of first-category entries per second category."
+docstr_header = (
+    "Plot the distribution of the number of first-category entries per "
+    "second category."
+)
 n_peptides_per_protein = partial_with_docsig(
     n_cat1_per_cat2_hist,
     first_category="peptide_id",
@@ -2194,7 +2202,7 @@ n_proteoforms_per_protein = partial_with_docsig(
 )
 
 
-def cv_by_group(
+def cv_by_group(  # noqa: C901
     adata: ad.AnnData,
     group_by: str,
     layer: str | None = None,
@@ -2228,7 +2236,8 @@ def cv_by_group(
     layer : str | None, optional
         AnnData layer to read intensities from. Defaults to ``adata.X``.
     zero_to_na : bool, optional
-        Replace zero values with NaN before computing CVs. Default is ``False``.
+        Replace zero values with NaN before computing CVs. Default is
+        ``False``.
     min_samples : int | None, optional
         Minimum number of observations per variable required to compute a CV.
         Variables with fewer non-NaN entries receive NaN. Default is ``3``.
@@ -2279,7 +2288,8 @@ def cv_by_group(
     groups = adata.obs[group_by]
     if groups.dropna().empty:
         raise ValueError(
-            f"Column '{group_by}' does not contain any non-missing group labels."
+            f"Column '{group_by}' does not contain any non-missing group "
+            "labels."
         )
     if isinstance(groups.dtype, pd.CategoricalDtype):
         observed_groups = groups.cat.remove_unused_categories().cat.categories
@@ -2513,7 +2523,7 @@ def cv_by_group(
         return ax_plot
 
 
-def sample_correlation_matrix(
+def sample_correlation_matrix(  # noqa: C901
     adata: ad.AnnData,
     method: str = "pearson",
     zero_to_na: bool = False,
@@ -2815,7 +2825,7 @@ def sample_correlation_matrix(
         return g.ax_heatmap
 
 
-def hclustv_profiles_heatmap(
+def hclustv_profiles_heatmap(  # noqa: C901
     adata: ad.AnnData,
     selected_vars: list[str] | None = None,
     group_by: str | None = None,
@@ -2871,8 +2881,8 @@ def hclustv_profiles_heatmap(
     linkage_method : str
         Linkage criterion passed to :func:`scipy.cluster.hierarchy.linkage`.
     distance_metric : str
-        Distance metric for clustering. One of ``"euclidean"``, ``"manhattan"``,
-        or ``"cosine"``.
+        Distance metric for clustering. One of ``"euclidean"``,
+        ``"manhattan"``, or ``"cosine"``.
     layer : str | None
         Optional ``adata.layers`` key to draw quantification values from.
         When ``None`` the primary matrix ``adata.X`` is used.
@@ -2944,7 +2954,8 @@ def hclustv_profiles_heatmap(
         summary_method = "mean"
     if summary_method not in ("median", "mean"):
         raise ValueError(
-            f"summary_method must be 'median' or 'mean', got '{summary_method}'."
+            "summary_method must be 'median' or 'mean', got "
+            f"'{summary_method}'."
         )
 
     # Validate distance_metric
@@ -2975,7 +2986,8 @@ def hclustv_profiles_heatmap(
         # order_by and col_cluster are mutually exclusive; disable clustering
         if col_cluster:
             print(
-                "`order_by` parameter is incompatible with `col_cluster=True`. "
+                "`order_by` parameter is incompatible with "
+                "`col_cluster=True`. "
                 "`col_cluster` has been overridden."
             )
             col_cluster = False
@@ -3003,7 +3015,8 @@ def hclustv_profiles_heatmap(
             invalid_groups = [g for g in order if g not in available_groups]
             if invalid_groups:
                 raise KeyError(
-                    f"Groups not found in adata.obs['{group_by}']: {invalid_groups}"
+                    f"Groups not found in adata.obs['{group_by}']: "
+                    f"{invalid_groups}"
                 )
         # Validation for order_by case is done after we have the data
 
@@ -3098,7 +3111,8 @@ def hclustv_profiles_heatmap(
             invalid_values = [v for v in order if v not in available_values]
             if invalid_values:
                 raise KeyError(
-                    f"Values not found in adata.obs['{order_by}']: {invalid_values}"
+                    f"Values not found in adata.obs['{order_by}']: "
+                    f"{invalid_values}"
                 )
             # Filter to samples whose order_by value is in order, then sort
             mask = order_col_values.isin(order)

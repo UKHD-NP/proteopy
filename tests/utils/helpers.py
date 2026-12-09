@@ -20,10 +20,11 @@ def transform_dendogram_r2py(dendogram: dict):
     Parameters:
     -----------
     dendogram: dict
-        Dictionary with the following structure: {..., merge = [[int, int], ...]}
+        Dictionary with the following structure:
+        {..., merge = [[int, int], ...]}
     """
 
-    if not "merge" in dendogram.keys():
+    if "merge" not in dendogram.keys():
         raise ValueError("Dendogram slot missing!")
 
     merge = dendogram["merge"]
@@ -49,7 +50,8 @@ def remap_dendogram_leaf_order(dendogram: dict, ref_labels: list):
 
     Returns:
     --------
-    - dendogram with updated node indices remapped to match ref_annotation order
+    - dendogram with updated node indices remapped to match
+      ref_annotation order
     """
     orig_labels = dendogram["labels"]
     n_samples = len(orig_labels)

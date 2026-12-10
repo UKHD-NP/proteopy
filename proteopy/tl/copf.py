@@ -112,10 +112,9 @@ def pairwise_peptide_correlations(
 
         return corrs
 
-    anns = adata.var[["protein_id"]].reset_index()
-    traces_df = adata.to_df().T.reset_index()
-    traces_df = traces_df.merge(anns, on="index")
-    traces_df = traces_df.rename(columns={"index": "var_id"})
+    anns = adata.var[["protein_id"]].rename_axis("var_id").reset_index()
+    traces_df = adata.to_df().T.rename_axis("var_id").reset_index()
+    traces_df = traces_df.merge(anns, on="var_id")
 
     # TODO: remove unnecessary step of melting which gets unmelted
     #   in protein-level function
@@ -139,9 +138,10 @@ def pairwise_peptide_correlations(
         raise ValueError(f"batch_key '{batch_key}' not found in .obs.columns")
 
     batches = (
-        adata.obs[[batch_key]]
+        adata.obs[batch_key]
+        .rename("batch_id")
+        .rename_axis("obs_id")
         .reset_index()
-        .rename(columns={"index": "obs_id", batch_key: "batch_id"})
     )
     long = traces_df.merge(batches, on="obs_id", how="left")
 
@@ -745,7 +745,7 @@ def proteoform_scores(
     )
 
     var_upd = var_upd.set_index("peptide_id", drop=False)
-    var_upd.index.name = None
+    var_upd.index.name = var.index.name
 
     assert (var.index == var_upd.index).all()
 

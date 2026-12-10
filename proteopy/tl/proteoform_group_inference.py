@@ -61,6 +61,7 @@ def _infer_copf(
         adata,
         min_score=min_score,
         min_pval_adj=min_adj_pval,
+        batch_key=batch_key,
     )
 
     if verbose:

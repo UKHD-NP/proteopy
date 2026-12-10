@@ -83,6 +83,18 @@ and this project adheres to
   sparse inputs so sparse and dense matrices return identical CVs, and
   emit a `UserWarning` when densifying sparse inputs.
 
+**Tools** (`pr.tl`)
+
+- `proteoform_group_inference(method="copf", batch_key=...)`. The
+  p-value treated the batch-pooled correlations as if they came from
+  `n_obs` independent samples, so adding batches inflated significance.
+  `proteoform_scores()` gains a `batch_key` parameter: with it, the
+  proteoform score is computed per batch on the pooled clusters and
+  the per-batch effects are combined by a DerSimonian-Laird
+  random-effects meta-analysis. **This changes p-values and calls**
+  whenever `batch_key` is given; results without `batch_key` are
+  unchanged.
+
 **Datasets** (`pr.datasets`) and **Download** (`pr.download`)
 
 - `williams_2018()` no longer conflates measured zeros with missing

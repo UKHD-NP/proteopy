@@ -554,6 +554,54 @@ def proteoform_scores_(
         return np.array([diff_stat, z_diff_stat, dz, pval])
 
 
+def _batch_meta_test(corrs_batches, clusters, batch_sizes, summary_func):
+    """
+    Random-effects meta-analysis of per-batch proteoform scores.
+
+    The proteoform score (Fisher-z difference between within- and
+    between-cluster correlations) is computed in every batch with the
+    clusters derived from the pooled correlations. The per-batch effects
+    are combined with a DerSimonian-Laird random-effects model, so that
+    effects that are inconsistent across batches (batch-specific
+    artefacts) inflate the standard error, whereas consistent effects
+    profit from all batches.
+
+    Returns:
+        tuple: (dz, pval); (nan, nan) if fewer than two batches contribute.
+    """
+    effects, variances = [], []
+    for batch_id, corrs_b in corrs_batches.groupby("batch_id", observed=True):
+        n_b = batch_sizes.get(batch_id, 0)
+        if n_b <= 3:
+            continue
+        try:
+            mat = reconstruct_symmetric_matrix_from_long(
+                corrs_b, var_a_col="pepA", var_b_col="pepB", value_col="PCC"
+            )
+            z_diff = proteoform_scores_(
+                mat, clusters, n_b, summary_func=summary_func
+            )[1]
+        except (AssertionError, KeyError, ValueError, IndexError):
+            continue
+        if np.isfinite(z_diff):
+            effects.append(z_diff)
+            variances.append(2 / (n_b - 3))
+
+    k = len(effects)
+    if k < 2:
+        return np.nan, np.nan
+
+    y = np.array(effects)
+    w = 1 / np.array(variances)
+    y_fe = (w * y).sum() / w.sum()
+    q = (w * (y - y_fe) ** 2).sum()
+    tau2 = max(0.0, (q - (k - 1)) / (w.sum() - (w**2).sum() / w.sum()))
+    w_re = 1 / (1 / w + tau2)
+    mu = (w_re * y).sum() / w_re.sum()
+    dz = mu * np.sqrt(w_re.sum())
+    return dz, 2 * (1 - norm.cdf(np.abs(dz)))
+
+
 def proteoform_scores(
     adata,
     min_pval_adj=None,
@@ -562,13 +610,32 @@ def proteoform_scores(
     noise=NOISE,
     inplace=True,
     copy=False,
+    batch_key=None,
 ):
+    """
+    Score proteoform groups from peptide clusters.
+
+    If ``batch_key`` is given, the p-values are obtained by a
+    random-effects meta-analysis of the per-batch scores (requires
+    ``pairwise_peptide_correlations`` to have been computed with the same
+    ``batch_key``); the score itself is computed from the pooled
+    correlations.
+    """
 
     if inplace and copy:
         raise ValueError("Arguments raise and copy are mutually exclusive")
 
     if "pairwise_peptide_correlations" not in adata.uns:
         raise ValueError(f"pairwise_peptide_correlations not in .uns")
+
+    if batch_key is not None:
+        if batch_key not in adata.obs.columns:
+            raise ValueError(f"batch_key '{batch_key}' not in .obs.columns")
+        if "pairwise_peptide_correlations_by_batch" not in adata.uns:
+            raise ValueError(
+                "pairwise_peptide_correlations_by_batch not in .uns; run "
+                "pairwise_peptide_correlations with batch_key first"
+            )
 
     if "dendograms" not in adata.uns:
         raise ValueError(f"dendograms not in .uns")
@@ -587,6 +654,15 @@ def proteoform_scores(
     # pylint: enable=access-member-before-definition
     n_fractions = adata.n_obs
 
+    batch_sizes, corrs_by_batch = None, None
+    if batch_key is not None:
+        batch_sizes = adata.obs[batch_key].value_counts().to_dict()
+        corrs_by_batch = (
+            adata.uns["pairwise_peptide_correlations_by_batch"]
+            .reset_index()
+            .groupby("protein_id", observed=True)
+        )
+
     proteoform_scores_list = []
 
     for prot, corrs_prot in corrs.groupby("protein_id", observed=True):
@@ -600,6 +676,14 @@ def proteoform_scores(
         scores = proteoform_scores_(
             corrs_mat, clusters, n_fractions, summary_func=np.mean
         )
+
+        if batch_key is not None and np.isfinite(scores[3]):
+            scores[2:4] = _batch_meta_test(
+                corrs_by_batch.get_group(prot),
+                clusters,
+                batch_sizes,
+                summary_func=np.mean,
+            )
 
         scores_entry = {
             column: value for column, value in zip(columns[1:5], scores)

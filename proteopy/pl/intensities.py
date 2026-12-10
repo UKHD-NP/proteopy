@@ -1308,6 +1308,7 @@ def intensity_box_per_sample(
             palette=palette,
             legend=False,
             flierprops=dict(marker=".", markersize=1),
+            dodge=False,
             ax=_ax,
         )
 
@@ -1432,6 +1433,7 @@ def intensity_box_per_sample(
         hue_order=x_ordered,
         palette=sample_palette,
         flierprops=dict(marker=".", markersize=1),
+        dodge=False,
         ax=_ax,
     )
 

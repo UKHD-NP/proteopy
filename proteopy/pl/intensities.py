@@ -1,5 +1,4 @@
 import warnings
-from functools import partial
 from typing import Any
 from collections.abc import Sequence
 from collections.abc import Sequence as SequenceABC
@@ -494,7 +493,7 @@ def _plot_peptide_intensity_facets(
     return fig
 
 
-def peptide_intensities(
+def peptide_intensities(  # noqa: C901
     adata: ad.AnnData,
     protein_ids: str | Sequence[str] | None = None,
     order_by: str | None = None,
@@ -1077,7 +1076,7 @@ proteoform_intensities = partial_with_docsig(
 )
 
 
-def intensity_box_per_sample(
+def intensity_box_per_sample(  # noqa: C901
     adata: ad.AnnData,
     layer: str | None = None,
     order_by: str | None = None,
@@ -1139,9 +1138,10 @@ def intensity_box_per_sample(
     figsize : tuple of float, optional
         Figure size used when creating a new axis.
     color_scheme : Any, optional
-        Palette forwarded to :func:`proteopy.utils.matplotlib._resolve_color_scheme`
-        for either grouped categories (``group_by``) or observation-level
-        annotations (``order_by``).
+        Palette forwarded to
+        :func:`proteopy.utils.matplotlib._resolve_color_scheme` for either
+        grouped categories (``group_by``) or observation-level annotations
+        (``order_by``).
 
     Returns
     -------
@@ -1158,7 +1158,8 @@ def intensity_box_per_sample(
     if save is not None and not isinstance(save, (str, os.PathLike)):
         raise TypeError("`save` must be a string, PathLike, or None.")
 
-    # Select the matrix to plot (layer vs X) while preserving dense/sparse inputs
+    # Select the matrix to plot (layer vs X) while preserving dense/sparse
+    # inputs
     if layer is not None:
         if layer not in adata.layers:
             raise KeyError(f"Layer '{layer}' not found in adata.layers.")
@@ -1242,7 +1243,8 @@ def intensity_box_per_sample(
         df_long = df_long.dropna(subset=[group_by])
         if df_long.empty:
             raise ValueError(
-                "No intensities remain after assigning group_by categories; nothing to plot."
+                "No intensities remain after assigning group_by categories; "
+                "nothing to plot."
             )
 
         if order:
@@ -1349,7 +1351,8 @@ def intensity_box_per_sample(
         preview = ", ".join(map(str, missing_obs[:5]))
         suffix = "..." if len(missing_obs) > 5 else ""
         raise ValueError(
-            f"Missing '{order_col}' annotations for observations: {preview}{suffix}"
+            f"Missing '{order_col}' annotations for observations: "
+            f"{preview}{suffix}"
         )
 
     group_series = order_df[order_col]
@@ -1471,7 +1474,7 @@ def intensity_box_per_sample(
     return _ax
 
 
-def intensity_hist(
+def intensity_hist(  # noqa: C901
     adata,
     layer: str | None = None,
     color_imputed: bool = False,
@@ -1498,7 +1501,8 @@ def intensity_hist(
     save: str | os.PathLike[str] | None = None,
 ) -> Axes | None:
     """
-    Plot histogram(s) of var intensities, optionally colored by imputation status.
+    Plot histogram(s) of var intensities, optionally colored by imputation
+    status.
 
     Parameters
     ----------
@@ -1519,7 +1523,8 @@ def intensity_hist(
         (Defaut = None).
     ignore_warning : bool, optional
         When ``True``, force the log transform even if the data already appear
-        log-transformed according to :func:`copro.utils.array.is_log_transformed`.
+        log-transformed according to
+        :func:`copro.utils.array.is_log_transformed`.
     fill_na : float | int | None, optional
         Replace missing values with this constant before log transformation.
     zero_to_nan : bool, optional
@@ -1542,7 +1547,8 @@ def intensity_hist(
     figsize : tuple[float, float], optional
         Figure size passed to :func:`matplotlib.pyplot.subplots`.
     per_obs : bool, optional
-        When ``True``, draw per-observation facets; otherwise aggregate all values.
+        When ``True``, draw per-observation facets; otherwise aggregate all
+        values.
     samples : list | None, optional
         Optional ordered subset of observations (by index or name) for
         ``per_obs`` plots.
@@ -1556,7 +1562,8 @@ def intensity_hist(
         When ``True`` and ``per_obs`` is ``False``, return the Axes handle and
         skip automatic plotting even if ``show`` is ``True``.
     save : str | Path | None, optional
-        Path where the figure should be written. When ``None``, no file is saved.
+        Path where the figure should be written. When ``None``, no file is
+        saved.
 
     Returns
     -------
@@ -1837,7 +1844,8 @@ def intensity_hist(
             all_vals.append(vi[m])
     if len(all_vals) == 0:
         raise ValueError(
-            "No finite values to plot after preprocessing across selected observations."
+            "No finite values to plot after preprocessing across selected "
+            "observations."
         )
     bin_edges = np.histogram_bin_edges(np.concatenate(all_vals), bins=bins)
 
@@ -1980,7 +1988,7 @@ intensity_hist_per_obs = partial_with_docsig(
 )
 
 
-def abundance_rank(
+def abundance_rank(  # noqa: C901
     adata: ad.AnnData,
     color: str | None = None,
     highlight_vars: Sequence[str] | None = None,
@@ -2102,8 +2110,10 @@ def abundance_rank(
       is set): No transformation; prints a message that the log base is
       ignored since data is already in log space.
 
-    - If input is inferred as log and target is linear (``log_transform=None``):
-      Raises an error because the original log base is unknown.
+    - If input is inferred as log and target is linear
+      (``log_transform=None``): Raises an error because the original log
+      base is unknown.
+
 
     - If ``input_space`` is explicitly set (not ``'auto'``):
       - ``input_space='linear'`` with ``log_transform`` set: Applies log
@@ -2550,7 +2560,7 @@ def abundance_rank(
     return None
 
 
-def box(
+def box(  # noqa: C901
     adata: ad.AnnData,
     keys: str | list[str],
     group_by: str | None = None,
@@ -2880,7 +2890,7 @@ def box(
     return None
 
 
-def binary_heatmap(
+def binary_heatmap(  # noqa: C901
     adata: ad.AnnData,
     layer: str | None = None,
     threshold: float | int = 0,

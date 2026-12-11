@@ -38,8 +38,8 @@ def compare_clusters_dsVlist(ds, ref):
     same as a refrence list of clusters annotations.
 
     Args:
-        ds (pd.DataSeries): values are the categorical annotations (clusters) and
-            the indices represent the (peptide) labels.
+        ds (pd.DataSeries): values are the categorical annotations
+            (clusters) and the indices represent the (peptide) labels.
         ref (list): reference cluster annotations.
     """
     groups = ds.groupby(ds).groups
@@ -130,7 +130,8 @@ def traces_corrs_ref(traces_corrs):
     corrs_ref = traces_corrs.set_index("protein_id")
     corrs_ref = corrs_ref[corrs_ref["PCC"] != 1]
 
-    sort_peps_ab = lambda row: tuple(sorted([row["pepA"], row["pepB"]]))
+    def sort_peps_ab(row):
+        return tuple(sorted([row["pepA"], row["pepB"]]))
 
     corrs_ref["sorted_pair"] = corrs_ref.apply(sort_peps_ab, axis=1)
     corrs_ref = corrs_ref.drop_duplicates(subset=["sorted_pair"])
@@ -144,17 +145,19 @@ def test_pairwise_peptide_correlations_vs_rcopf(
     traces_preproc_ext, traces_corrs_ref
 ):
     """
-    Test pairwise_peptide_correlations() application for equality to rCOPF correlations df.
+    Test pairwise_peptide_correlations() application for equality to rCOPF
+    correlations df.
     Uses COPF mouse tissue dataset as reference results.
     """
 
     # Apply pairwise_peptide_correlations on the entire mouse tissue df
-    pep_corrs = lambda x: pairwise_peptide_correlations_(
-        x,
-        sample_column="sample",
-        peptide_column="peptide_id",
-        value_column="intensity",
-    )
+    def pep_corrs(x):
+        return pairwise_peptide_correlations_(
+            x,
+            sample_column="sample",
+            peptide_column="peptide_id",
+            value_column="intensity",
+        )
 
     corrs = traces_preproc_ext.groupby("protein_id").apply(
         pep_corrs, include_groups=False
@@ -235,7 +238,10 @@ def test_peptide_dendograms_by_correlation_vs_rcopf(traces_corrs, prot_dends):
 
 
 def test_peptide_clusters_from_dendograms_():
-    """Test protein-level peptide_clusters_from_dendograms_() on a single peptide group."""
+    """
+    Test protein-level peptide_clusters_from_dendograms_() on a single
+    peptide group.
+    """
     # Using dendogram-based toy data
     #
     #                                     (11)
@@ -246,14 +252,16 @@ def test_peptide_clusters_from_dendograms_():
     #           |                   /    \               |     |
     #         /   \                 |    |               |     |
     #  pepA (0)    pepB (1)  pepC (2)    pepD (3)  pepE (4)    pepF (5)
-    #        0           0         0           0         0           0   n_clust=1, min_pep=1
-    #        0           0         0           0         0           0   n_clust=1, min_pep=2
-    #        1           1         1           1         0           0   n_clust=2, min_pep=1
-    #        1           1         1           1         0           0   n_clust=2, min_pep=2
-    #        2           2         1           1         0           0   n_clust=3, min_pep=1
-    #        2           2         1           1         0           0   n_clust=3, min_pep=2
+    #        0           0         0           0         0           0   (1, 1)
+    #        0           0         0           0         0           0   (1, 2)
+    #        1           1         1           1         0           0   (2, 1)
+    #        1           1         1           1         0           0   (2, 2)
+    #        2           2         1           1         0           0   (3, 1)
+    #        2           2         1           1         0           0   (3, 2)
     # Expected cluster after cutting with different configurations, above:
-    #   cluster numbers may be different order, which is accounted for in test comparisons.
+    #   (x, y) at the end of a row means n_clust=x, min_pep=y;
+    #   cluster numbers may be different order, which is accounted for in
+    #   test comparisons.
 
     dendogram = {
         "type": "sklearn_agglomerative_clustering",
@@ -314,12 +322,13 @@ def test_peptide_clusters_from_dendograms_():
     #           |                   /    \               |
     #         /   \                 |    |               |
     #  pepa (0)    pepb (1)  pepc (2)    pepd (3)  pepe (4)
-    #        0           0         0           0         0   n_clust=1, min_pep=1
-    #        0           0         0           0         0   n_clust=1, min_pep=2
-    #        1           1         1           1         0   n_clust=2, min_pep=1
-    #        1           1         0           0         x   n_clust=2, min_pep=2
-    #        2           2         1           1         0   n_clust=3, min_pep=1
-    #        2           1         0           0         x   n_clust=3, min_pep=2
+    #        0           0         0           0         0   (1, 1)
+    #        0           0         0           0         0   (1, 2)
+    #        1           1         1           1         0   (2, 1)
+    #        1           1         0           0         x   (2, 2)
+    #        2           2         1           1         0   (3, 1)
+    #        2           1         0           0         x   (3, 2)
+    # ((x, y) at the end of a row means n_clust=x, min_pep=y)
 
     dendogram = {
         "type": "sklearn_agglomerative_clustering",
@@ -383,12 +392,13 @@ def test_peptide_clusters_from_dendograms_():
     #           |                   /    \               |
     #         /   \                 |    |               |
     #  pepa (0)    pepb (1)  pepc (2)    pepd (3)  pepe (4)
-    #        0           0         0           0         0   n_clust=1, min_pep=1
-    #        0           0         0           0         0   n_clust=1, min_pep=2
-    #        1           1         1           1         0   n_clust=2, min_pep=1
-    #        1           1         0           0         x   n_clust=2, min_pep=2
-    #        2           2         1           1         0   n_clust=3, min_pep=1
-    #        2           1         0           0         x   n_clust=3, min_pep=2
+    #        0           0         0           0         0   (1, 1)
+    #        0           0         0           0         0   (1, 2)
+    #        1           1         1           1         0   (2, 1)
+    #        1           1         0           0         x   (2, 2)
+    #        2           2         1           1         0   (3, 1)
+    #        2           1         0           0         x   (3, 2)
+    # ((x, y) at the end of a row means n_clust=x, min_pep=y)
 
     corrs = pd.DataFrame(
         {
@@ -470,7 +480,9 @@ def test_peptide_clusters_from_dendograms_():
 
 @pytest.fixture
 def prot_clust_ann():
-    """Get protein-level peptide cluster annotations from COPF mouse tissue df."""
+    """
+    Get protein-level peptide cluster annotations from COPF mouse tissue df.
+    """
 
     clusts_ann_path = DATA_DIR / (
         "mouse_tissue/traces_annotation_cluster-assignment_rcopf.tsv"
@@ -528,7 +540,9 @@ def test_peptide_clusters_from_dendograms_vs_rcopf_(
 
 @pytest.fixture
 def trace_annotation_proteoform_scores():
-    """Get protein-level proteoform annotations from COPF mouse tissue dataset."""
+    """
+    Get protein-level proteoform annotations from COPF mouse tissue dataset.
+    """
 
     annotation_path = DATA_DIR / (
         "mouse_tissue/trace_annotation_proteoform-scores_rcopf.tsv"

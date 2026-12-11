@@ -1,6 +1,7 @@
 """
 Tests for proteopy.utils.parsers.parse_stat_test_varm_slot function.
 """
+
 import numpy as np
 import pandas as pd
 import pytest
@@ -62,8 +63,7 @@ class TestParseStatTestVarmSlot:
         # Create AnnData with a layer that has spaces
         proteins = ["PROT_A", "PROT_B"]
         adata = AnnData(
-            np.arange(4).reshape(2, 2),
-            var=pd.DataFrame(index=proteins)
+            np.arange(4).reshape(2, 2), var=pd.DataFrame(index=proteins)
         )
         adata.var["protein_id"] = proteins
         adata.layers["Raw Intensities"] = np.arange(4).reshape(2, 2)

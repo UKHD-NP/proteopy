@@ -67,7 +67,7 @@ def _validate_linkage_and_values(
         )
 
 
-def hclustv_tree(
+def hclustv_tree(  # noqa: C901
     adata: ad.AnnData,
     selected_vars: list[str] | None = None,
     group_by: str | None = None,
@@ -86,7 +86,8 @@ def hclustv_tree(
     Perform hierarchical clustering on variables (peptides or proteins).
 
     Computes a linkage matrix from variable profiles across samples or groups,
-    storing the result in ``adata.uns`` for downstream visualization or analysis.
+    storing the result in ``adata.uns`` for downstream visualization or
+    analysis.
 
     Parameters
     ----------
@@ -108,8 +109,8 @@ def hclustv_tree(
         Common options include ``"average"``, ``"complete"``, ``"single"``,
         and ``"ward"``.
     distance_metric : str
-        Distance metric for clustering. One of ``"euclidean"``, ``"manhattan"``,
-        or ``"cosine"``.
+        Distance metric for clustering. One of ``"euclidean"``,
+        ``"manhattan"``, or ``"cosine"``.
     layer : str | None
         Optional ``adata.layers`` key to draw quantification values from.
         When ``None`` the primary matrix ``adata.X`` is used.
@@ -127,7 +128,8 @@ def hclustv_tree(
         If ``False``, return a modified copy of ``adata``.
     key_added : str | None
         Custom key prefix for storing results in ``adata.uns``. When ``None``,
-        uses the default format ``'hclustv_linkage;<group_by>;<var_hash>;<layer>'``.
+        uses the default format
+        ``'hclustv_linkage;<group_by>;<var_hash>;<layer>'``.
     verbose : bool
         Print storage location keys after computation.
 
@@ -155,7 +157,8 @@ def hclustv_tree(
     >>> import proteopy as pp
     >>> adata = pp.datasets.example_peptide_data()
     >>> pp.tl.hclustv_tree(adata, group_by="condition")
-    >>> # Linkage matrix stored in adata.uns['hclustv_linkage;condition;a1b2c3d4;X']
+    >>> # Linkage matrix stored in
+    >>> # adata.uns['hclustv_linkage;condition;a1b2c3d4;X']
     """
     check_proteodata(adata)
 
@@ -165,7 +168,8 @@ def hclustv_tree(
         summary_method = "mean"
     if summary_method not in ("median", "mean"):
         raise ValueError(
-            f"summary_method must be 'median' or 'mean', got '{summary_method}'."
+            "summary_method must be 'median' or 'mean', got "
+            f"'{summary_method}'."
         )
 
     # Validate distance_metric
@@ -214,7 +218,8 @@ def hclustv_tree(
         duplicates = [v for v in selected_vars if v in seen or seen.add(v)]
         if duplicates:
             raise ValueError(
-                f"Duplicate variables in selected_vars: {list(set(duplicates))}"
+                "Duplicate variables in selected_vars: "
+                f"{list(set(duplicates))}"
             )
         missing_vars = [v for v in selected_vars if v not in df.columns]
         if missing_vars:
@@ -273,7 +278,8 @@ def hclustv_tree(
         raise ValueError(
             f"Clustering does not support NaN values. Found {nan_count} NaN "
             f"values in {len(nan_vars)} variables: {nan_vars[:5]}{suffix}. "
-            "Use fill_na parameter or preprocess data to handle missing values."
+            "Use fill_na parameter or preprocess data to handle missing "
+            "values."
         )
 
     # Optionally compute z-scores per variable (column)
@@ -347,8 +353,8 @@ def hclustv_tree(
 def hclustv_cluster_ann(
     adata: ad.AnnData,
     k: int,
-    linkage_key: str = 'auto',
-    values_key: str = 'auto',
+    linkage_key: str = "auto",
+    values_key: str = "auto",
     inplace: bool = True,
     key_added: str | None = None,
     verbose: bool = True,
@@ -499,9 +505,9 @@ def hclustv_cluster_ann(
         return adata_out
 
 
-def hclustv_profiles(
+def hclustv_profiles(  # noqa: C901
     adata: ad.AnnData,
-    cluster_key: str = 'auto',
+    cluster_key: str = "auto",
     layer: str | None = None,
     group_by: str | None = None,
     method: str = "median",
@@ -546,7 +552,8 @@ def hclustv_profiles(
         computing profiles. Applied after ``zero_to_na``.
     skip_na : bool
         If ``True``, exclude ``np.nan`` values when computing summaries.
-        If ``False``, return ``np.nan`` if any value in the group is ``np.nan``.
+        If ``False``, return ``np.nan`` if any value in the group is
+        ``np.nan``.
     inplace : bool
         If ``True``, store results in ``adata.uns`` and return ``None``.
         If ``False``, return a modified copy of ``adata``.
@@ -595,9 +602,7 @@ def hclustv_profiles(
 
     method = method.lower()
     if method not in ("mean", "median"):
-        raise ValueError(
-            f"method must be 'mean' or 'median', got '{method}'."
-        )
+        raise ValueError(f"method must be 'mean' or 'median', got '{method}'.")
 
     resolved_key = _resolve_hclustv_cluster_key(
         adata,
@@ -654,7 +659,9 @@ def hclustv_profiles(
     clusters = sorted(clusters)
 
     if len(clusters) == 0:
-        raise ValueError("No cluster assignments found in the specified column.")
+        raise ValueError(
+            "No cluster assignments found in the specified column."
+        )
 
     # Compute profiles for each cluster
     cluster_profiles = {}

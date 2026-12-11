@@ -2,7 +2,6 @@ import itertools
 import copy as copym
 import numpy as np
 import pandas as pd
-import anndata as ad
 from scipy import stats
 from sklearn.cluster import AgglomerativeClustering
 from scipy.stats import norm
@@ -28,14 +27,18 @@ def pairwise_peptide_correlations_(
 
     Parameters:
     - df (pandas.DataFrame): The input DataFrame containing the data.
-    - sample_column (str): The name of the column in `df` representing the samples.
-    - peptide_column (str): The name of the column in `df` representing the peptides.
-    - value_column (str): The name of the column in `df` representing the values.
+    - sample_column (str): The name of the column in `df` representing the
+        samples.
+    - peptide_column (str): The name of the column in `df` representing the
+        peptides.
+    - value_column (str): The name of the column in `df` representing the
+        values.
 
     Returns:
     - result (pandas.DataFrame): A DataFrame containing the pairwise peptide
-        correlations. Columns: 'pepA', 'pepB', 'PCC' (Pearson correlation coefficient).
-        Only outputs unique (non-symmetrical) correlations (AB, not AB, B-A, AA, BB).
+        correlations. Columns: 'pepA', 'pepB', 'PCC' (Pearson correlation
+        coefficient). Only outputs unique (non-symmetrical) correlations
+        (AB, not AB, B-A, AA, BB).
     """
 
     # TODO: modify df input to be obs x vars. Here we have redundant steps with
@@ -186,12 +189,14 @@ def pairwise_peptide_correlations(
             z = z[mask]
             wsum = float(w.sum())
             if (mask.sum() >= min_contrib_batches) and (wsum >= min_wsum):
-                # Fixed-effects mean (zbar_fe) and weighted between-batch variance (var_z_between)
+                # Fixed-effects mean (zbar_fe) and weighted between-batch
+                # variance (var_z_between)
                 zbar_fe = float((w * z).sum() / wsum)
                 Q = float((w * (z - zbar_fe) ** 2).sum())
                 var_z_between = Q / wsum
 
-                # Conservative PCC from fixed-effects mean (no DL): shift by var_z_between
+                # Conservative PCC from fixed-effects mean (no DL): shift by
+                # var_z_between
                 rhat = float(np.tanh(zbar_fe - var_z_between))
 
                 rows.append((prot, pa, pb, rhat, var_z_between))
@@ -226,7 +231,8 @@ def peptide_dendograms_by_correlation_(
     Parameters:
     ----------
     df : pandas.DataFrame
-        Data frame with pairwise correlations annotated with the protein they belong to.]
+        Data frame with pairwise correlations annotated with the protein
+        they belong to.]
 
     method : str
         Which clustering method to apply.
@@ -236,13 +242,16 @@ def peptide_dendograms_by_correlation_(
     dict
         Dictionary with clustering method output.
         - 'agglomerative-hierarchical-clustering'
-            => {protein_id: {'labels': list, 'height': list, 'merge': list(list)}}
+            => {protein_id: {'labels': list, 'height': list,
+                             'merge': list(list)}}
             - labels: list of peptides
             - merge: steps in which different peptides are merged.
                      n_steps == n_samples - 1
-                     The two ids included for every step represent the index of the peptide in 'labels'.
+                     The two ids included for every step represent the
+                     index of the peptide in 'labels'.
             - heights: The height of each merging step in 'merge'.
-                       The idx of the height corresponds to the index of the step in 'merge'.
+                       The idx of the height corresponds to the index of
+                       the step in 'merge'.
     """
 
     assert all(df.index == df.columns)
@@ -280,7 +289,7 @@ def peptide_dendograms_by_correlation(
         raise ValueError("Arguments raise and copy are mutually exclusive")
 
     if "pairwise_peptide_correlations" not in adata.uns:
-        raise ValueError(f"pairwise_peptide_correlations not in .uns")
+        raise ValueError("pairwise_peptide_correlations not in .uns")
 
     corrs = adata.uns["pairwise_peptide_correlations"].copy()
 
@@ -317,7 +326,7 @@ def peptide_clusters_from_dendograms_(
     noise=1e6,
 ):
     """
-    Cut clusters from cluster_peptides into N clusters with more than 1 peptide.
+    Cut clusters from cluster_peptides into N multi-peptide clusters.
     """
     n_peptides = len(dendogram["labels"])
     n_real_clusters = 0
@@ -366,7 +375,7 @@ def peptide_clusters_from_dendograms(
         raise ValueError("Arguments raise and copy are mutually exclusive")
 
     if "dendograms" not in adata.uns:
-        raise ValueError(f"dendograms not in .uns")
+        raise ValueError("dendograms not in .uns")
 
     var = adata.var.copy()
     var["cluster_id"] = np.nan
@@ -544,8 +553,8 @@ def proteoform_scores_(
         z_stat_across = np.atanh(stat_across)
         z_diff_stat = z_stat_within - z_stat_across
 
-        # T-test: intra-cluster peptide correlations are significantly different
-        #   from cross-cluster peptide correlations
+        # T-test: intra-cluster peptide correlations are significantly
+        #   different from cross-cluster peptide correlations
         dz = z_diff_stat / np.sqrt(
             (1 / (n_fractions - 3)) + (1 / (n_fractions - 3))
         )
@@ -626,7 +635,7 @@ def proteoform_scores(
         raise ValueError("Arguments raise and copy are mutually exclusive")
 
     if "pairwise_peptide_correlations" not in adata.uns:
-        raise ValueError(f"pairwise_peptide_correlations not in .uns")
+        raise ValueError("pairwise_peptide_correlations not in .uns")
 
     if batch_key is not None:
         if batch_key not in adata.obs.columns:
@@ -638,7 +647,7 @@ def proteoform_scores(
             )
 
     if "dendograms" not in adata.uns:
-        raise ValueError(f"dendograms not in .uns")
+        raise ValueError("dendograms not in .uns")
 
     columns = [
         "protein_id",

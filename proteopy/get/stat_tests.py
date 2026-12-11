@@ -19,7 +19,8 @@ def differential_abundance_df(
     sort_by: str | None = None,
 ) -> pd.DataFrame:
     """
-    Retrieve differential abundance results from ``.varm`` as a long-format DataFrame.
+    Retrieve differential abundance results from ``.varm`` as a
+    long-format DataFrame.
 
     Merges one or more test result DataFrames stored in ``adata.varm`` into a
     single tidy DataFrame with an added column identifying the source test.
@@ -56,8 +57,10 @@ def differential_abundance_df(
         - ``var_id``: Variable identifier (from ``adata.var_names``).
         - ``test_type``: The statistical test method (e.g., ``"welch"``).
         - ``group_by``: The ``.obs`` column used for grouping.
-        - ``design``: Underscore-separated design identifier (e.g., ``"A_vs_rest"``).
-        - ``design_label``: Human-readable description of what the test compares.
+        - ``design``: Underscore-separated design identifier (e.g.,
+          ``"A_vs_rest"``).
+        - ``design_label``: Human-readable description of what the test
+          compares.
         - ``mean1``: Mean expression in group 1.
         - ``mean2``: Mean expression in group 2.
         - ``logfc``: Log fold change.
@@ -102,9 +105,7 @@ def differential_abundance_df(
             "Please provide only one."
         )
     if keys is None and key_group is None:
-        raise ValueError(
-            "Must specify either `keys` or `key_group`."
-        )
+        raise ValueError("Must specify either `keys` or `key_group`.")
 
     # Resolve keys from key_group if provided
     if key_group is not None:
@@ -122,8 +123,7 @@ def differential_abundance_df(
     elif isinstance(keys, Sequence):
         if not all(isinstance(k, str) for k in keys):
             raise TypeError(
-                "`keys` must contain only strings; received "
-                f"{keys!r}."
+                "`keys` must contain only strings; received " f"{keys!r}."
             )
         keys_list = list(keys)
     else:
@@ -157,9 +157,7 @@ def differential_abundance_df(
     # Reorder columns: known leading cols first, then the rest
     leading = ["var_id", "test_type", "group_by", "design"]
     ordered = [c for c in leading if c in result.columns]
-    remaining = [
-        c for c in result.columns if c not in ordered
-    ]
+    remaining = [c for c in result.columns if c not in ordered]
     result = result[ordered + remaining]
 
     # Apply filters
@@ -194,8 +192,8 @@ def tests(adata: AnnData) -> pd.DataFrame:
     """
     Retrieve a summary of all differential abundance tests stored in ``.varm``.
 
-    Scans the ``.varm`` slots of the AnnData object for statistical test results
-    and returns a DataFrame summarizing the tests performed.
+    Scans the ``.varm`` slots of the AnnData object for statistical test
+    results and returns a DataFrame summarizing the tests performed.
 
     Parameters
     ----------
@@ -213,12 +211,17 @@ def tests(adata: AnnData) -> pd.DataFrame:
           ``"<test_type>;<group_by>;<design_mode>"`` or
           ``"<test_type>;<group_by>;<design_mode>;<layer>"``
           if a layer was used.
-        - ``test_type``: The statistical test type (e.g., ``"ttest_two_sample"``).
+        - ``test_type``: The statistical test type (e.g.,
+          ``"ttest_two_sample"``).
         - ``group_by``: The ``.obs`` column used for grouping.
-        - ``design``: Underscore-separated design identifier (e.g., ``"A_vs_rest"``).
-        - ``design_label``: Human-readable description of what the test compares.
+        - ``design``: Underscore-separated design identifier (e.g.,
+          ``"A_vs_rest"``).
+        - ``design_label``: Human-readable description of what the test
+          compares.
         - ``design_mode``: Either ``"one_vs_rest"`` or ``"one_vs_one"``.
-        - ``layer``: The layer used for the test, or ``None`` if ``.X`` was used.
+        - ``layer``: The layer used for the test, or ``None`` if ``.X`` was
+          used.
+
 
     Examples
     --------
@@ -246,23 +249,33 @@ def tests(adata: AnnData) -> pd.DataFrame:
                 design_mode = "one_vs_rest"
             else:
                 design_mode = "one_vs_one"
-            records.append({
-                "key": key,
-                "test_type": parsed["test_type"],
-                "group_by": parsed["group_by"],
-                "design": design,
-                "design_label": parsed["design_label"],
-                "design_mode": design_mode,
-                "layer": parsed["layer"],
-            })
+            records.append(
+                {
+                    "key": key,
+                    "test_type": parsed["test_type"],
+                    "group_by": parsed["group_by"],
+                    "design": design,
+                    "design_label": parsed["design_label"],
+                    "design_mode": design_mode,
+                    "layer": parsed["layer"],
+                }
+            )
         except ValueError:
             # Not a stat-test slot, skip
             continue
 
     if not records:
         return pd.DataFrame(
-            columns=["key", "key_group", "test_type", "group_by", "design",
-                     "design_label", "design_mode", "layer"]
+            columns=[
+                "key",
+                "key_group",
+                "test_type",
+                "group_by",
+                "design",
+                "design_label",
+                "design_mode",
+                "layer",
+            ]
         )
 
     df = pd.DataFrame(records)
@@ -276,7 +289,17 @@ def tests(adata: AnnData) -> pd.DataFrame:
         return ";".join(parts)
 
     df["key_group"] = df.apply(build_key_group, axis=1)
-    df = df[["key", "key_group", "test_type", "group_by", "design",
-             "design_label", "design_mode", "layer"]]
+    df = df[
+        [
+            "key",
+            "key_group",
+            "test_type",
+            "group_by",
+            "design",
+            "design_label",
+            "design_mode",
+            "layer",
+        ]
+    ]
 
     return df

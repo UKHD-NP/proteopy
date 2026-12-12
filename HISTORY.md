@@ -104,6 +104,16 @@ and this project adheres to
   (descriptive only), and `proteoform_score_se`,
   `proteoform_score_tau2` and `proteoform_score_k_batches` are added.
   Clusters and p-values are unchanged.
+- `pairwise_peptide_correlations(batch_key=...)` (and therefore
+  `proteoform_group_inference(..., batch_key=...)`) now pools the
+  per-batch correlations of a peptide pair as the fixed-effects mean
+  of their Fisher z values, `tanh(zbar_FE)`. Previously the between-batch
+  variance `Q / W` was subtracted on the z scale, which estimates no
+  correlation and penalized batch heterogeneity that the
+  random-effects test already accounts for. `var_z_between` is still
+  reported. **This changes the pooled correlations, and with them
+  clusters, proteoform IDs, scores, p-values and calls** whenever
+  `batch_key` is given; results without `batch_key` are unchanged.
 
 **Datasets** (`pr.datasets`) and **Download** (`pr.download`)
 

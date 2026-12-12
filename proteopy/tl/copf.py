@@ -78,6 +78,25 @@ def pairwise_peptide_correlations(
     min_contrib_batches: int = 1,  # pooling threshold
     min_wsum: float = 0.0,  # pooling threshold on sum(n_b-3)
 ):
+    """
+    Pairwise Pearson correlations of the peptides of each protein.
+
+    Without ``batch_key``, one correlation per peptide pair over all
+    samples is stored in ``.uns['pairwise_peptide_correlations']``.
+
+    With ``batch_key``, the correlations are computed within each batch
+    (stored in ``.uns['pairwise_peptide_correlations_by_batch']``) and
+    pooled per peptide pair as the fixed-effects mean of the Fisher z
+    values, back-transformed:
+
+        z_b = atanh(r_b),  w_b = n_b - 3,
+        PCC = tanh(sum_b w_b z_b / sum_b w_b)
+
+    Batches with ``n_b <= 3`` get weight 0 and are skipped. The weighted
+    between-batch variance ``Q / sum_b w_b`` (``Q = sum_b w_b (z_b -
+    zbar)^2``) is reported as ``var_z_between`` but does not change
+    ``PCC``.
+    """
 
     if inplace and copy:
         raise ValueError("Arguments raise and copy are mutually exclusive")
@@ -191,8 +210,7 @@ def pairwise_peptide_correlations(
                 Q = float((w * (z - zbar_fe) ** 2).sum())
                 var_z_between = Q / wsum
 
-                # Conservative PCC from fixed-effects mean (no DL): shift by var_z_between
-                rhat = float(np.tanh(zbar_fe - var_z_between))
+                rhat = float(np.tanh(zbar_fe))
 
                 rows.append((prot, pa, pb, rhat, var_z_between))
 

@@ -269,6 +269,51 @@ def test_batch_score_is_the_tested_effect(peptide_adata):
     )
 
 
+def _pooled_correlations_by_hand(adata, protein, batch_key):
+    """Naive oracle for the batch-pooled correlations: per batch Pearson r,
+    Fisher z, fixed-effects mean with weights n_b - 3, back-transformed."""
+    var = adata.var[adata.var["protein_id"] == protein]
+    peptides = sorted(var.index)
+    expected = {}
+    for i, a in enumerate(peptides):
+        for b in peptides[i + 1 :]:
+            z, w = [], []
+            for batch in sorted(adata.obs[batch_key].unique()):
+                sub = adata[adata.obs[batch_key] == batch]
+                x = np.asarray(sub[:, a].X).ravel()
+                y = np.asarray(sub[:, b].X).ravel()
+                z.append(np.arctanh(np.corrcoef(x, y)[0, 1]))
+                w.append(sub.n_obs - 3)
+            z, w = np.array(z), np.array(w, dtype=float)
+            z_fe = (w * z).sum() / w.sum()
+            expected[(a, b)] = (
+                np.tanh(z_fe),
+                (w * (z - z_fe) ** 2).sum() / w.sum(),
+            )
+    return expected
+
+
+def test_pooled_correlations_are_fixed_effects_mean(peptide_adata):
+    """With batch_key, the pooled PCC is the back-transformed fixed-effects
+    mean of the per-batch Fisher z (no heterogeneity penalty). Unequal
+    batch sizes so that the weights matter."""
+    peptide_adata.obs["batch"] = ["b1"] * 4 + ["b2"] * (N_OBS - 4)
+    pr.tl.pairwise_peptide_correlations(peptide_adata, batch_key="batch")
+    pooled = peptide_adata.uns["pairwise_peptide_correlations"]
+    for protein in ["PROT_A", "PROT_B"]:
+        expected = _pooled_correlations_by_hand(
+            peptide_adata,
+            protein,
+            "batch",
+        )
+        observed = pooled.loc[[protein]]
+        assert len(observed) == len(expected)
+        for _, row in observed.iterrows():
+            pcc, var_z_between = expected[(row["pepA"], row["pepB"])]
+            assert np.isclose(row["PCC"], pcc)
+            assert np.isclose(row["var_z_between"], var_z_between)
+
+
 def test_no_batch_columns_without_batch_key(peptide_adata):
     pr.tl.proteoform_group_inference(peptide_adata)
     assert "proteoform_score_pooled" not in peptide_adata.var.columns

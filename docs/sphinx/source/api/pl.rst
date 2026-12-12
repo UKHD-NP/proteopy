@@ -64,7 +64,7 @@ control, exploratory analysis, and statistical results.
    :toctree: generated/
    :nosignatures:
 
-   proteopy.pl.volcano_plot
+   proteopy.pl.volcano
    proteopy.pl.differential_abundance_box
 
 .. rubric:: Clustering

@@ -94,6 +94,16 @@ and this project adheres to
   random-effects meta-analysis. **This changes p-values and calls**
   whenever `batch_key` is given; results without `batch_key` are
   unchanged.
+- With `batch_key`, `proteoform_score` and `proteoform_score_z` now
+  report the effect the p-value tests (the random-effects mean μ of the
+  per-batch contrasts, back-transformed to the r scale for
+  `proteoform_score`), so `is_proteoform` filters and tests the same
+  quantity. Previously they came from the pooled correlation matrix
+  and could disagree with the test, even in sign. The pooled scores
+  are kept as `proteoform_score_pooled` / `proteoform_score_z_pooled`
+  (descriptive only), and `proteoform_score_se`,
+  `proteoform_score_tau2` and `proteoform_score_k_batches` are added.
+  Clusters and p-values are unchanged.
 
 **Datasets** (`pr.datasets`) and **Download** (`pr.download`)
 

@@ -197,6 +197,84 @@ def test_batch_specific_artefact_not_called_with_batch_key():
     assert is_pf["PROT_B"] != 1
 
 
+def _batch_effect_by_hand(adata, protein, batch_key):
+    """Naive oracle for the batch-aware score of a two-cluster protein:
+    per batch, mean within (smaller cluster mean) and across Pearson r on
+    the COPF clusters; DerSimonian-Laird weights; back-transformed score."""
+    var = adata.var[adata.var["protein_id"] == protein]
+    clusters = var["cluster_id"]
+    cluster_ids = sorted(c for c in clusters.unique() if c != 1000000)
+    assert len(cluster_ids) == 2
+    members = [list(clusters.index[clusters == c]) for c in cluster_ids]
+    z_within, z_across, n_batch = [], [], []
+    for batch in sorted(adata.obs[batch_key].unique()):
+        sub = adata[adata.obs[batch_key] == batch, var.index]
+        corr = pd.DataFrame(
+            np.corrcoef(np.asarray(sub.X).T),
+            index=var.index,
+            columns=var.index,
+        )
+        within = []
+        for peptides in members:
+            values = []
+            for i, a in enumerate(peptides):
+                for b in peptides[i + 1 :]:
+                    values.append(corr.loc[a, b])
+            within.append(np.mean(values))
+        across = []
+        for a in members[0]:
+            for b in members[1]:
+                across.append(corr.loc[a, b])
+        z_within.append(np.arctanh(min(within)))
+        z_across.append(np.arctanh(np.mean(across)))
+        n_batch.append(sub.n_obs)
+    z_within, z_across = np.array(z_within), np.array(z_across)
+    y = z_within - z_across
+    w = np.array([(n - 3) / 2 for n in n_batch])
+    k = len(y)
+    y_fe = (w * y).sum() / w.sum()
+    q = (w * (y - y_fe) ** 2).sum()
+    tau2 = max(0.0, (q - (k - 1)) / (w.sum() - (w**2).sum() / w.sum()))
+    w_re = 1 / (1 / w + tau2)
+    mu = (w_re * y).sum() / w_re.sum()
+    se = 1 / np.sqrt(w_re.sum())
+    zw = (w_re * z_within).sum() / w_re.sum()
+    za = (w_re * z_across).sum() / w_re.sum()
+    return {
+        "proteoform_score": np.tanh(zw) - np.tanh(za),
+        "proteoform_score_z": mu,
+        "proteoform_score_se": se,
+        "proteoform_score_dz": mu / se,
+        "proteoform_score_tau2": tau2,
+        "proteoform_score_k_batches": k,
+    }
+
+
+def test_batch_score_is_the_tested_effect(peptide_adata):
+    """With batch_key, the reported score is the random-effects effect that
+    the p-value tests (checked against a naive oracle); the pooled-matrix
+    score is kept as a description."""
+    pr.tl.proteoform_group_inference(peptide_adata, batch_key="batch")
+    per_protein = peptide_adata.var.groupby("protein_id").first()
+    row = per_protein.loc["PROT_A"]
+    expected = _batch_effect_by_hand(peptide_adata, "PROT_A", "batch")
+    for column, value in expected.items():
+        assert np.isclose(row[column], value), column
+    assert np.isclose(
+        row["proteoform_score_dz"],
+        row["proteoform_score_z"] / row["proteoform_score_se"],
+    )
+    assert {"proteoform_score_pooled", "proteoform_score_z_pooled"} <= set(
+        peptide_adata.var.columns
+    )
+
+
+def test_no_batch_columns_without_batch_key(peptide_adata):
+    pr.tl.proteoform_group_inference(peptide_adata)
+    assert "proteoform_score_pooled" not in peptide_adata.var.columns
+    assert "proteoform_score_se" not in peptide_adata.var.columns
+
+
 def test_thresholds_are_forwarded(peptide_adata):
     expected = peptide_adata.copy()
     run_copf_steps(expected, min_score=0.5, min_adj_pval=0.01)

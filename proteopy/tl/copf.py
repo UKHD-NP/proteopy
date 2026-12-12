@@ -409,7 +409,12 @@ def peptide_clusters_from_dendograms(
 
 
 def proteoform_scores_(
-    corrs, clusters, n_fractions, summary_func=np.mean, noise=NOISE
+    corrs,
+    clusters,
+    n_fractions,
+    summary_func=np.mean,
+    noise=NOISE,
+    return_components=False,
 ):
     """
     Calculates a score for proteoforms based on the difference of within
@@ -425,6 +430,9 @@ def proteoform_scores_(
         n_fractions (int): Number of samples.
         summary_func (Callable): Summary function to apply to intra- and inter-
             cluster correlation coefficients.
+        return_components (bool): If True (two clusters only), also return
+            the within- and between-cluster summary correlations:
+            ``(scores, stat_within, stat_across)``.
     """
 
     def replace_upper_triangle(df, replacement, k=0):
@@ -551,7 +559,21 @@ def proteoform_scores_(
         )
         pval = 2 * (1 - norm.cdf(np.abs(dz)))
 
-        return np.array([diff_stat, z_diff_stat, dz, pval])
+        scores = np.array([diff_stat, z_diff_stat, dz, pval])
+        if return_components:
+            return scores, stat_within, stat_across
+        return scores
+
+
+META_COLUMNS = [
+    "proteoform_score",
+    "proteoform_score_z",
+    "proteoform_score_dz",
+    "proteoform_score_pval",
+    "proteoform_score_se",
+    "proteoform_score_tau2",
+    "proteoform_score_k_batches",
+]
 
 
 def _batch_meta_test(corrs_batches, clusters, batch_sizes, summary_func):
@@ -566,10 +588,18 @@ def _batch_meta_test(corrs_batches, clusters, batch_sizes, summary_func):
     artefacts) inflate the standard error, whereas consistent effects
     profit from all batches.
 
+    The reported score is the tested effect. With random-effects weights
+    w_b, z_within = sum(w_b * atanh(r_within_b)) / sum(w_b) and z_across
+    likewise; the tested effect is mu = z_within - z_across (the
+    weighted mean of the per-batch Fisher-z differences), and the score
+    on the correlation scale is tanh(z_within) - tanh(z_across), as
+    r_within - r_across is the score of naive COPF.
+
     Returns:
-        tuple: (dz, pval); (nan, nan) if fewer than two batches contribute.
+        dict: META_COLUMNS -> value; score, z, dz, pval, se and tau2 are
+        nan if fewer than two batches contribute.
     """
-    effects, variances = [], []
+    effects, variances, z_withins, z_acrosses = [], [], [], []
     for batch_id, corrs_b in corrs_batches.groupby("batch_id", observed=True):
         n_b = batch_sizes.get(batch_id, 0)
         if n_b <= 3:
@@ -578,18 +608,30 @@ def _batch_meta_test(corrs_batches, clusters, batch_sizes, summary_func):
             mat = reconstruct_symmetric_matrix_from_long(
                 corrs_b, var_a_col="pepA", var_b_col="pepB", value_col="PCC"
             )
-            z_diff = proteoform_scores_(
-                mat, clusters, n_b, summary_func=summary_func
-            )[1]
+            scores_b, stat_within, stat_across = proteoform_scores_(
+                mat,
+                clusters,
+                n_b,
+                summary_func=summary_func,
+                return_components=True,
+            )
         except (AssertionError, KeyError, ValueError, IndexError):
             continue
+        z_diff = scores_b[1]
         if np.isfinite(z_diff):
+            z_within = np.atanh(stat_within)
+            z_across = np.atanh(stat_across)
+            assert np.isclose(z_within - z_across, z_diff)
             effects.append(z_diff)
             variances.append(2 / (n_b - 3))
+            z_withins.append(z_within)
+            z_acrosses.append(z_across)
 
     k = len(effects)
+    result = {column: np.nan for column in META_COLUMNS}
+    result["proteoform_score_k_batches"] = k
     if k < 2:
-        return np.nan, np.nan
+        return result
 
     y = np.array(effects)
     w = 1 / np.array(variances)
@@ -598,8 +640,20 @@ def _batch_meta_test(corrs_batches, clusters, batch_sizes, summary_func):
     tau2 = max(0.0, (q - (k - 1)) / (w.sum() - (w**2).sum() / w.sum()))
     w_re = 1 / (1 / w + tau2)
     mu = (w_re * y).sum() / w_re.sum()
-    dz = mu * np.sqrt(w_re.sum())
-    return dz, 2 * (1 - norm.cdf(np.abs(dz)))
+    se = 1 / np.sqrt(w_re.sum())
+    dz = mu / se
+
+    z_within_re = (w_re * np.array(z_withins)).sum() / w_re.sum()
+    z_across_re = (w_re * np.array(z_acrosses)).sum() / w_re.sum()
+    assert np.isclose(z_within_re - z_across_re, mu)
+
+    result["proteoform_score"] = np.tanh(z_within_re) - np.tanh(z_across_re)
+    result["proteoform_score_z"] = mu
+    result["proteoform_score_dz"] = dz
+    result["proteoform_score_pval"] = 2 * (1 - norm.cdf(np.abs(dz)))
+    result["proteoform_score_se"] = se
+    result["proteoform_score_tau2"] = tau2
+    return result
 
 
 def proteoform_scores(
@@ -618,8 +672,13 @@ def proteoform_scores(
     If ``batch_key`` is given, the p-values are obtained by a
     random-effects meta-analysis of the per-batch scores (requires
     ``pairwise_peptide_correlations`` to have been computed with the same
-    ``batch_key``); the score itself is computed from the pooled
-    correlations.
+    ``batch_key``). ``proteoform_score`` and ``proteoform_score_z`` are
+    then the tested effect (see ``_batch_meta_test``), so that ``min_score``
+    and ``min_pval_adj`` filter the same quantity; ``proteoform_score_se``,
+    ``proteoform_score_tau2`` and ``proteoform_score_k_batches`` describe
+    the meta-analysis. The score computed from the pooled correlations, on
+    which the clusters were chosen, is kept as ``proteoform_score_pooled``
+    and ``proteoform_score_z_pooled`` (descriptive; not used for calling).
     """
 
     if inplace and copy:
@@ -647,6 +706,12 @@ def proteoform_scores(
         "proteoform_score_dz",
         "proteoform_score_pval",
     ]
+    if batch_key is not None:
+        columns = (
+            ["protein_id"]
+            + META_COLUMNS
+            + ["proteoform_score_pooled", "proteoform_score_z_pooled"]
+        )
 
     corrs = adata.uns["pairwise_peptide_correlations"].copy().reset_index()
     # pylint: disable=access-member-before-definition
@@ -677,17 +742,23 @@ def proteoform_scores(
             corrs_mat, clusters, n_fractions, summary_func=np.mean
         )
 
-        if batch_key is not None and np.isfinite(scores[3]):
-            scores[2:4] = _batch_meta_test(
-                corrs_by_batch.get_group(prot),
-                clusters,
-                batch_sizes,
-                summary_func=np.mean,
-            )
-
-        scores_entry = {
-            column: value for column, value in zip(columns[1:5], scores)
-        }
+        if batch_key is None:
+            scores_entry = {
+                column: value for column, value in zip(columns[1:5], scores)
+            }
+        else:
+            if np.isfinite(scores[3]):
+                scores_entry = _batch_meta_test(
+                    corrs_by_batch.get_group(prot),
+                    clusters,
+                    batch_sizes,
+                    summary_func=np.mean,
+                )
+            else:
+                scores_entry = {column: np.nan for column in META_COLUMNS}
+                scores_entry["proteoform_score_k_batches"] = 0
+            scores_entry["proteoform_score_pooled"] = scores[0]
+            scores_entry["proteoform_score_z_pooled"] = scores[1]
         scores_entry["protein_id"] = prot
         scores_entry = pd.DataFrame([scores_entry])
         proteoform_scores_list.append(scores_entry)
@@ -733,6 +804,11 @@ def proteoform_scores(
         "proteoform_score_pval",
         "proteoform_score_pval_adj",
         "is_proteoform",
+        "proteoform_score_se",
+        "proteoform_score_tau2",
+        "proteoform_score_k_batches",
+        "proteoform_score_pooled",
+        "proteoform_score_z_pooled",
     ]
     var = var.drop(columns=[c for c in score_cols if c in var.columns])
     # Add all new scores to .var

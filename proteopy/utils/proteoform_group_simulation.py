@@ -47,6 +47,11 @@ INFERENCE_VAR_COLUMNS = (
     "proteoform_score_pval",
     "proteoform_score_pval_adj",
     "is_proteoform",
+    "proteoform_score_se",
+    "proteoform_score_tau2",
+    "proteoform_score_k_batches",
+    "proteoform_score_pooled",
+    "proteoform_score_z_pooled",
 )
 INFERENCE_UNS_KEYS = (
     "pairwise_peptide_correlations",

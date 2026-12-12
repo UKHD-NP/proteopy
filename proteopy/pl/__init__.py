@@ -42,6 +42,11 @@ from .var_categories_upset import (
     var_categories_upset,
 )
 from .ann_hist import ann_hist
+from .detection import (
+    n_var_per_group,
+    n_peptides_per_group,
+    n_proteins_per_group,
+)
 
 from .sequence import (
     peptides_on_sequence,

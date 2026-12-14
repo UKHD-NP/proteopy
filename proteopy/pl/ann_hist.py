@@ -14,6 +14,7 @@ import matplotlib.pyplot as plt
 from matplotlib.axes import Axes
 import seaborn as sns
 
+from proteopy.pl._resolvers import _default_label_order
 from proteopy.utils.anndata import check_proteodata
 
 _RESERVED_KWARGS = ("data", "ax")
@@ -74,13 +75,13 @@ def _resolve_frame(
 
 
 def _check_dtype(series: pd.Series, column: str) -> None:
+    if isinstance(series.dtype, pd.CategoricalDtype):
+        return
     if is_bool_dtype(series):
         raise TypeError(
             f"Column '{column}' is boolean, which is not supported. "
             f"Convert it with `.astype('category')` first."
         )
-    if isinstance(series.dtype, pd.CategoricalDtype):
-        return
     if is_numeric_dtype(series):
         return
     if is_object_dtype(series) or is_string_dtype(series):
@@ -170,14 +171,25 @@ def _is_plain_numeric(series: pd.Series) -> bool:
 
 def _to_ordered_categorical(series: pd.Series) -> pd.Series:
     if isinstance(series.dtype, pd.CategoricalDtype):
-        return series
+        return series.cat.set_categories(_default_label_order(series))
     as_str = series.where(series.isna(), series.astype(str))
-    categories = sorted(map(str, as_str.dropna().unique()))
     return pd.Series(
-        pd.Categorical(as_str, categories=categories),
+        pd.Categorical(as_str, categories=_default_label_order(as_str)),
         index=series.index,
         name=series.name,
     )
+
+
+def _axis_values(
+    df: pd.DataFrame,
+    column: str | None,
+) -> str | pd.Series | None:
+    """Return display labels while preserving hue and weights."""
+    if column is not None and isinstance(
+        df[column].dtype, pd.CategoricalDtype
+    ):
+        return df[column].cat.rename_categories(str)
+    return column
 
 
 def _normalize_lines(
@@ -259,6 +271,7 @@ def ann_hist(
     hline: dict | list[dict] | None = None,
     show: bool = True,
     save: str | Path | None = None,
+    ax: Axes | None = None,
     **kwargs,
 ) -> Axes:
     """
@@ -315,6 +328,9 @@ def ann_hist(
         Call :func:`matplotlib.pyplot.show` at the end.
     save : str | Path | None
         Save the figure to this path. If None, do not save.
+    ax : matplotlib.axes.Axes | None
+        Draw on these axes without clearing them. If None, create
+        a new figure and axes.
     **kwargs
         Passed verbatim to :func:`seaborn.histplot` (e.g. ``bins``,
         ``binwidth``, ``stat``, ``discrete``, ``shrink``, ``element``,
@@ -322,13 +338,13 @@ def ann_hist(
         See https://seaborn.pydata.org/generated/seaborn.histplot.html
         for the full list and what each argument does. ``hue`` and
         ``weights`` given as strings name ``.obs``/``.var`` columns
-        from the same frame as ``x``/``y``. ``data`` and ``ax`` are
-        reserved.
+        from the same frame as ``x``/``y``. ``data`` is reserved.
 
     Returns
     -------
     Axes
-        The Axes the histogram was drawn on.
+        The Axes used, including when showing or saving. If ``ax``
+        was supplied, return that exact object.
 
     Raises
     ------
@@ -348,9 +364,15 @@ def ann_hist(
 
     Notes
     -----
-    Non-numeric values are ordered by category order for categorical
-    columns, otherwise lexicographically after ``str`` coercion. To
-    impose a custom order, store the column as an ordered Categorical:
+    Categorical columns, including numeric categories, use observed
+    categories in their declared order. Unused categories are dropped,
+    including after subsetting. String columns use lexicographic order
+    after ``str`` coercion. Missing labels are omitted unless explicitly
+    replaced with ``fill_na``. Default hue order follows the same rule;
+    an explicit ``hue_order`` takes precedence.
+
+    To impose a custom order, store the column as an ordered
+    Categorical:
 
     >>> adata.var["fraction"] = pd.Categorical(
     ...     adata.var["fraction"],
@@ -383,6 +405,9 @@ def ann_hist(
     ...     y="Q.Value.Global",
     ... )
     >>> pr.pl.ann_hist(adata, x="condition", shrink=0.8)
+    >>> import matplotlib.pyplot as plt
+    >>> fig, ax = plt.subplots()
+    >>> pr.pl.ann_hist(adata, x="condition", ax=ax, show=False)
     """
     check_proteodata(adata)
 
@@ -390,9 +415,8 @@ def ann_hist(
         raise ValueError("At least one of `x` and `y` must be given.")
     for name in _RESERVED_KWARGS:
         if name in kwargs:
-            hint = " (`ax` is not supported yet)" if name == "ax" else ""
             raise TypeError(
-                f"`{name}` is set by ann_hist and cannot be passed{hint}."
+                f"`{name}` is set by ann_hist and cannot be passed."
             )
     if isinstance(level_key, str):
         level_key = [level_key]
@@ -416,8 +440,19 @@ def ann_hist(
         if not _is_plain_numeric(df[column]):
             df[column] = _to_ordered_categorical(df[column])
 
-    _, ax = plt.subplots()
-    sns.histplot(data=df, x=x, y=y, ax=ax, **kwargs)
+    hue = kwargs.get("hue")
+    if isinstance(hue, str) and kwargs.get("hue_order") is None:
+        kwargs["hue_order"] = _default_label_order(df[hue])
+
+    if ax is None:
+        _, ax = plt.subplots()
+    sns.histplot(
+        data=df,
+        x=_axis_values(df, x),
+        y=_axis_values(df, y),
+        ax=ax,
+        **kwargs,
+    )
     _draw_lines(ax, vlines, hlines)
 
     if save is not None:

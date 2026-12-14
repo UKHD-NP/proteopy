@@ -22,7 +22,8 @@ and this project adheres to
   plots one value per higher-level group (e.g. one `protein_q_value`
   per `protein_id` in peptide-level data) and checks the value is
   constant within each group. `vline` / `hline` add labelled
-  reference lines
+  reference lines. Supports `ax` and plots observed categories in
+  declared order.
 - `peptide_intensities()`, `proteoform_intensities()`: new `facet_by`
   parameter splitting the samples (`.obs`) across a grid of subplots
 - `peptide_intensities()`, `proteoform_intensities()`: `z_transform`

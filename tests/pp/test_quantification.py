@@ -11,7 +11,6 @@ from proteopy.pp.quantification import (
 from proteopy.pp._verbose import _format_filter_summary
 from proteopy.utils.anndata import check_proteodata
 
-
 # ------------------------------------------------------------------
 # Helper constructors
 # ------------------------------------------------------------------

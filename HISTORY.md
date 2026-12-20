@@ -100,6 +100,16 @@ and this project adheres to
 
 **Preprocessing** (`pr.pp`)
 
+- Filtering functions print one standardized Before/Removed/After
+  summary of the samples or peptides/proteins when `verbose=True`
+  (shared private helper `pp._verbose._print_filter_summary()`):
+  - samples: `filter_samples()`, `filter_samples_completeness()`,
+    `filter_samples_by_category_count()`
+  - variables: `filter_var()`, `filter_var_completeness()`,
+    `filter_proteins_by_peptide_count()`,
+    `remove_zero_variance_vars()`, `remove_contaminants()`,
+    `filter_by_var_consistency()`
+  - merged peptides: `summarize_overlapping_peptides()`
 - `normalize_median()`:
   - now defaults to `log_space=True`
   - `batch_id` parameter renamed to `group_by`

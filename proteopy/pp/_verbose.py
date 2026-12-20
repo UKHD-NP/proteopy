@@ -5,7 +5,6 @@ from anndata import AnnData
 
 from proteopy.utils.anndata import is_proteodata
 
-
 _ROW_LABELS = ("Before:", "Removed:", "After:")
 
 

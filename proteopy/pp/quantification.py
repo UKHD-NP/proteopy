@@ -9,6 +9,7 @@ import anndata as ad
 from scipy import sparse
 
 from proteopy.utils.anndata import check_proteodata, is_proteodata
+from proteopy.pp._verbose import _print_filter_summary
 
 
 def _aggregate_var_value(series):
@@ -225,6 +226,7 @@ def summarize_overlapping_peptides(
     fill_na: float | int | None = None,
     skip_na: bool = True,
     inplace: bool = True,
+    verbose: bool = False,
 ):
     """
     Aggregate intensities across overlapping peptides.
@@ -272,6 +274,13 @@ def summarize_overlapping_peptides(
     inplace : bool, optional
         If True, modifies adata in place. Otherwise
         returns a new AnnData.
+    verbose : bool, optional
+        Print a Before/Removed/After summary of
+        the peptides and proteins. Merged peptides count
+        as removed, except the representative peptide
+        of each group. With ``group_by=None``, the
+        proteins after merging are counted from the
+        representative peptides.
 
     Returns
     -------
@@ -372,6 +381,13 @@ def summarize_overlapping_peptides(
 
     # --- ensure 'peptide_id' column always matches index
     var_new[peptide_col] = var_new.index
+
+    if verbose:
+        _print_filter_summary(
+            before=adata,
+            mask=adata.var_names.isin(var_new.index),
+            axis="var",
+        )
 
     # --- rebuild AnnData
     return _rebuild_adata(

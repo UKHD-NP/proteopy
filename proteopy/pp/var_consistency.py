@@ -12,6 +12,7 @@ from pandas.api.types import (
 )
 
 from proteopy.utils.anndata import check_proteodata
+from proteopy.pp._verbose import _print_filter_summary
 from proteopy.utils.string import sanitize_string
 
 _INFERRED_KEY_SUFFIX = "_corr_min"
@@ -474,7 +475,8 @@ def filter_by_var_consistency(
         Remove variables whose score is NaN (undefined). If False,
         they are kept.
     verbose : bool
-        Print how many variables are kept, removed and undefined.
+        Print a Before/Removed/After summary of the
+        peptides/proteins.
     inplace : bool
         If True, modify ``adata`` in place. If False, return a filtered
         copy of ``adata``.
@@ -531,23 +533,7 @@ def filter_by_var_consistency(
         keep = keep | score.isna()
 
     if verbose:
-        n_total = len(score)
-        n_na = int(score.isna().sum())
-        n_pass = int((score >= threshold).sum())
-        n_fail = int((score < threshold).sum())
-        n_valid = n_total - n_na
-        print(f"Threshold:  {key} >= {threshold}")
-        print(f"Total:      {n_total}")
-        print(f"Keep:       {n_pass}")
-        print(f"Remove:     {n_fail}")
-        print(
-            f"Undefined:  {n_na}" + (" (removed)" if remove_na else " (kept)")
-        )
-        if n_valid:
-            print(
-                f"Kept:       {100 * n_pass / n_valid:.1f}% "
-                "of variables with a defined score"
-            )
+        _print_filter_summary(before=adata, mask=keep.to_numpy(), axis="var")
 
     if inplace:
         adata._inplace_subset_var(keep.to_numpy())

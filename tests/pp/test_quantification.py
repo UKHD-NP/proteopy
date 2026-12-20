@@ -4,7 +4,11 @@ import pytest
 from anndata import AnnData
 from scipy import sparse
 
-from proteopy.pp.quantification import summarize_modifications
+from proteopy.pp.quantification import (
+    summarize_modifications,
+    summarize_overlapping_peptides,
+)
+from proteopy.pp._verbose import _format_filter_summary
 from proteopy.utils.anndata import check_proteodata
 
 
@@ -1194,3 +1198,40 @@ class TestSummarizeModifications:
             result.X.toarray(),
             [[1.0, 7.0]],
         )
+
+
+# -- summarize_overlapping_peptides: verbose output
+
+
+def _make_overlapping_peptide_adata() -> AnnData:
+    """4 peptides: AAAK is contained in AAAKR (both P1)."""
+    peptides = ["AAAK", "AAAKR", "CCCK", "DDDK"]
+    obs = pd.DataFrame({"sample_id": ["s0", "s1"]}, index=["s0", "s1"])
+    var = pd.DataFrame(
+        {
+            "peptide_id": peptides,
+            "protein_id": ["P1", "P1", "P1", "P2"],
+        },
+        index=peptides,
+    )
+    return AnnData(X=np.ones((2, 4)), obs=obs, var=var)
+
+
+@pytest.mark.parametrize("inplace", [True, False])
+def test_summarize_overlapping_peptides_verbose(inplace, capsys):
+    adata = _make_overlapping_peptide_adata()
+    summarize_overlapping_peptides(adata, inplace=inplace, verbose=True)
+    assert (
+        capsys.readouterr().out
+        == _format_filter_summary(
+            {"peptides": 4, "proteins": 2},
+            {"peptides": 3, "proteins": 2},
+        )
+        + "\n"
+    )
+
+
+def test_summarize_overlapping_peptides_verbose_false(capsys):
+    adata = _make_overlapping_peptide_adata()
+    summarize_overlapping_peptides(adata)
+    assert capsys.readouterr().out == ""

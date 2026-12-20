@@ -9,6 +9,7 @@ from Bio import SeqIO
 
 from proteopy.utils.functools import partial_with_docsig
 from proteopy.utils.anndata import check_proteodata, is_proteodata
+from proteopy.pp._verbose import _print_filter_summary
 
 
 def filter_axis(
@@ -19,6 +20,7 @@ def filter_axis(
     group_by=None,
     zero_to_na=False,
     inplace=True,
+    verbose=False,
 ):
     """
     Filter observations or variables based on non-missing value content.
@@ -51,6 +53,9 @@ def filter_axis(
     inplace : bool, optional
         If True, modifies the `adata` object in place. Otherwise, returns a
         filtered copy.
+    verbose : bool, optional
+        Print a Before/Removed/After summary of the filtered
+        samples (``axis=0``) or peptides/proteins (``axis=1``).
 
     Returns
     -------
@@ -148,9 +153,12 @@ def filter_axis(
     if min_count is not None:
         mask_filt &= counts >= min_count
 
-    n_removed = (~mask_filt).sum()
-    axis_name = ["obs", "var"][axis]
-    print(f"{n_removed} {axis_name} removed")
+    if verbose:
+        _print_filter_summary(
+            before=adata,
+            mask=mask_filt.values,
+            axis=["obs", "var"][axis],
+        )
 
     if inplace:
         if axis == 0:
@@ -228,6 +236,7 @@ def filter_proteins_by_peptide_count(
     max_count=None,
     protein_col="protein_id",
     inplace=True,
+    verbose=False,
 ):
     """
     Filter proteins by their peptide count.
@@ -244,6 +253,9 @@ def filter_proteins_by_peptide_count(
         Column in ``adata.var`` containing protein identifiers.
     inplace : bool, optional (default: True)
         If True, modify ``adata`` in place. Otherwise, return a filtered view.
+    verbose : bool, optional
+        Print a Before/Removed/After summary of the peptides
+        and proteins.
 
     Returns
     -------
@@ -289,27 +301,21 @@ def filter_proteins_by_peptide_count(
 
     var_keep_mask = proteins.isin(protein_ids_keep)
 
+    if verbose:
+        _print_filter_summary(
+            before=adata,
+            mask=var_keep_mask.values,
+            axis="var",
+        )
+
     if inplace:
         adata._inplace_subset_var(var_keep_mask.values)
         check_proteodata(adata)
-        n_proteins_removed = len(counts.index) - len(protein_ids_keep)
-        n_peptides_removed = int((~var_keep_mask).sum())
-        print(
-            f"Removed {n_proteins_removed} proteins and "
-            f"{n_peptides_removed} peptides."
-        )
         return None
 
-    else:
-        new_adata = adata[:, var_keep_mask]
-        check_proteodata(new_adata)
-        n_proteins_removed = len(counts.index) - len(protein_ids_keep)
-        n_peptides_removed = int((~var_keep_mask).sum())
-        print(
-            f"Removed {n_proteins_removed} proteins and "
-            f"{n_peptides_removed} peptides."
-        )
-        return new_adata
+    new_adata = adata[:, var_keep_mask]
+    check_proteodata(new_adata)
+    return new_adata
 
 
 def filter_samples_by_category_count(
@@ -318,6 +324,7 @@ def filter_samples_by_category_count(
     min_count=None,
     max_count=None,
     inplace=True,
+    verbose=False,
 ):
     """
     Filter observations by the frequency of their category value in a ``.vars``
@@ -335,6 +342,8 @@ def filter_samples_by_category_count(
         Keep categories with at most this many observations.
     inplace : bool, optional (default: True)
         If True, modify ``adata`` in place. Otherwise, return a filtered copy.
+    verbose : bool, optional
+        Print a Before/Removed/After summary of the samples.
 
     Returns
     -------
@@ -374,8 +383,12 @@ def filter_samples_by_category_count(
         counts_filt = counts_filt[counts_filt <= max_count]
 
     obs_keep_mask = obs_series.isin(counts_filt.index)
-    removed = int((~obs_keep_mask).sum())
-    print(f"Removed {removed} observations.")
+    if verbose:
+        _print_filter_summary(
+            before=adata,
+            mask=obs_keep_mask.values,
+            axis="obs",
+        )
 
     if inplace:
         adata._inplace_subset_obs(obs_keep_mask.values)
@@ -461,8 +474,8 @@ def remove_zero_variance_vars(
         Modify ``adata`` in place and return ``None``.
         Otherwise, returns a filtered copy.
     verbose : bool, optional
-        Print how many variables were present, removed,
-        and remaining.
+        Print a Before/Removed/After summary of the
+        peptides/proteins.
 
     Returns
     -------
@@ -588,14 +601,8 @@ def remove_zero_variance_vars(
             stacklevel=2,
         )
 
-    removed = int((~keep_mask).sum())
     if verbose:
-        remaining = int(keep_mask.sum())
-        print(
-            f"{n_vars} variables present, "
-            f"{removed} removed, "
-            f"{remaining} remaining."
-        )
+        _print_filter_summary(before=adata, mask=keep_mask, axis="var")
 
     if inplace:
         adata._inplace_subset_var(keep_mask)
@@ -613,6 +620,7 @@ def remove_contaminants(
     protein_key="protein_id",
     header_parser: Callable[[str], str] | None = None,
     inplace=True,
+    verbose=False,
 ):
     """
     Remove variables whose protein identifier matches a contaminant FASTA entry.
@@ -632,8 +640,11 @@ def remove_contaminants(
         Function to extract protein IDs from FASTA headers. Defaults to splitting
         the header on ``"|"`` and returning the second element, falling back to
         the full header if not present.
-    inplace : bool, optional (default: False)
+    inplace : bool, optional (default: True)
         If True, modify ``adata`` in place. Otherwise, return a filtered view.
+    verbose : bool, optional
+        Print a Before/Removed/After summary of the
+        peptides/proteins.
 
     Returns
     -------
@@ -691,20 +702,12 @@ def remove_contaminants(
     proteins = adata.var[protein_key]
     keep_mask = ~proteins.isin(contaminant_ids)
 
-    _, level = is_proteodata(adata)
-    if level == "peptide":
-        removed_peptides = int((~keep_mask).sum())
-        removed_proteins = int(proteins[~keep_mask].nunique())
-        print(
-            f"Removed {removed_peptides} contaminating peptides and "
-            f"{removed_proteins} contaminating proteins.",
+    if verbose:
+        _print_filter_summary(
+            before=adata,
+            mask=keep_mask.values,
+            axis="var",
         )
-    elif level == "protein":
-        removed_proteins = int((~keep_mask).sum())
-        print(f"Removed {removed_proteins} contaminating proteins.")
-    else:
-        removed = int((~keep_mask).sum())
-        print(f"Removed {removed} contaminating variables.")
 
     if inplace:
         adata._inplace_subset_var(keep_mask.values)

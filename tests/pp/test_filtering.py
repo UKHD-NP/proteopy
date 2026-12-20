@@ -7,9 +7,15 @@ import scipy.sparse as sp
 from proteopy.pp.filtering import (
     filter_axis,
     filter_proteins_by_peptide_count,
+    filter_samples_by_category_count,
     remove_zero_variance_vars,
     remove_contaminants,
 )
+from proteopy.pp._verbose import _format_filter_summary
+
+
+def _expected_summary(before: dict, after: dict) -> str:
+    return _format_filter_summary(before, after) + "\n"
 
 
 def _make_adata_filter_obs_base() -> AnnData:
@@ -1276,6 +1282,107 @@ def test_filter_proteins_by_peptide_count_requires_peptide_level():
         filter_proteins_by_peptide_count(adata, min_count=1)
 
 
+@pytest.mark.parametrize("inplace", [True, False])
+def test_filter_axis_obs_verbose(inplace, capsys):
+    adata = _make_adata_filter_obs_base()
+    filter_axis(
+        adata,
+        axis=0,
+        min_fraction=1.0,
+        inplace=inplace,
+        verbose=True,
+    )
+    assert capsys.readouterr().out == _expected_summary(
+        {"samples": 6},
+        {"samples": 2},
+    )
+
+
+@pytest.mark.parametrize("inplace", [True, False])
+def test_filter_axis_var_verbose(inplace, capsys):
+    adata = _make_adata_filter_var_base()
+    n_vars = adata.n_vars
+    filtered = filter_axis(
+        adata,
+        axis=1,
+        min_fraction=1.0,
+        inplace=inplace,
+        verbose=True,
+    )
+    n_after = adata.n_vars if inplace else filtered.n_vars
+    assert capsys.readouterr().out == _expected_summary(
+        {"proteins": n_vars},
+        {"proteins": n_after},
+    )
+
+
+def test_filter_axis_verbose_false_prints_nothing(capsys):
+    adata = _make_adata_filter_obs_base()
+    filter_axis(adata, axis=0, min_fraction=1.0)
+    assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize("inplace", [True, False])
+def test_filter_proteins_by_peptide_count_verbose(inplace, capsys):
+    adata = _make_peptide_adata()
+    filter_proteins_by_peptide_count(
+        adata,
+        min_count=2,
+        inplace=inplace,
+        verbose=True,
+    )
+    assert capsys.readouterr().out == _expected_summary(
+        {"peptides": 6, "proteins": 3},
+        {"peptides": 5, "proteins": 2},
+    )
+
+
+def test_filter_proteins_by_peptide_count_verbose_false(capsys):
+    adata = _make_peptide_adata()
+    filter_proteins_by_peptide_count(adata, min_count=2)
+    assert capsys.readouterr().out == ""
+
+
+def _make_adata_category_count() -> AnnData:
+    obs_names = [f"obs{i}" for i in range(5)]
+    obs = pd.DataFrame(
+        {
+            "sample_id": obs_names,
+            "batch": ["a", "a", "a", "b", "c"],
+        },
+        index=obs_names,
+    )
+    var_names = [f"protein_{i}" for i in range(2)]
+    var = pd.DataFrame({"protein_id": var_names}, index=var_names)
+    return AnnData(X=np.ones((5, 2)), obs=obs, var=var)
+
+
+@pytest.mark.parametrize("inplace", [True, False])
+def test_filter_samples_by_category_count_verbose(inplace, capsys):
+    adata = _make_adata_category_count()
+    filter_samples_by_category_count(
+        adata,
+        category_col="batch",
+        min_count=2,
+        inplace=inplace,
+        verbose=True,
+    )
+    assert capsys.readouterr().out == _expected_summary(
+        {"samples": 5},
+        {"samples": 3},
+    )
+
+
+def test_filter_samples_by_category_count_verbose_false(capsys):
+    adata = _make_adata_category_count()
+    filter_samples_by_category_count(
+        adata,
+        category_col="batch",
+        min_count=2,
+    )
+    assert capsys.readouterr().out == ""
+
+
 class TestRemoveZeroVarianceVars:
     """Tests for ``remove_zero_variance_vars``."""
 
@@ -1621,9 +1728,10 @@ class TestRemoveZeroVarianceVars:
             verbose=True,
         )
         captured = capsys.readouterr()
-        assert "5 variables present" in captured.out
-        assert "2 removed" in captured.out
-        assert "3 remaining" in captured.out
+        assert captured.out == _expected_summary(
+            {"proteins": 5},
+            {"proteins": 3},
+        )
 
     def test_verbose_false_prints_nothing(self, capsys):
         adata = _make_adata_rzv_base()
@@ -1872,7 +1980,16 @@ class TestRemoveContaminants:
             )
         assert list(filtered.var_names) == list(adata.var_names)
 
-    # ── C. Output messaging by proteodata level ──────────────────
+    # ── C. Verbose output by proteodata level ────────────────────
+
+    def test_verbose_false_prints_nothing(self, fasta, capsys):
+        adata = _make_adata_remove_contaminants_base()
+        remove_contaminants(
+            adata,
+            contaminant_path=fasta,
+            inplace=False,
+        )
+        assert capsys.readouterr().out == ""
 
     def test_prints_protein_level_summary(self, fasta, capsys):
         adata = _make_adata_remove_contaminants_base()
@@ -1880,9 +1997,13 @@ class TestRemoveContaminants:
             adata,
             contaminant_path=fasta,
             inplace=False,
+            verbose=True,
         )
         out = capsys.readouterr().out
-        assert "Removed 2 contaminating proteins." in out
+        assert out == _expected_summary(
+            {"proteins": 5},
+            {"proteins": 3},
+        )
 
     def test_prints_peptide_level_summary(self, tmp_path, capsys):
         fasta_path = tmp_path / "peptide_contam.fasta"
@@ -1893,11 +2014,14 @@ class TestRemoveContaminants:
             adata,
             contaminant_path=fasta_path,
             inplace=False,
+            verbose=True,
         )
         out = capsys.readouterr().out
 
-        assert "Removed 2 contaminating peptides" in out
-        assert "1 contaminating proteins" in out
+        assert out == _expected_summary(
+            {"peptides": 5, "proteins": 4},
+            {"peptides": 3, "proteins": 3},
+        )
         assert list(filtered.var_names) == ["pep0", "pep3", "pep4"]
         assert "peptide_id" in filtered.var.columns
         assert "protein_id" in filtered.var.columns

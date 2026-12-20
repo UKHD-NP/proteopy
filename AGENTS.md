@@ -1,4 +1,3 @@
-**Beginning of AGENTS.md**
 # Repository Guidelines
 Package name: `ProteoPy`
 
@@ -360,6 +359,12 @@ the function explicitly needs or supports choosing an alternate matrix from
 - `key_added`: destination key in `.obs`, `.var`, or `.uns`
 - `random_state`: random seed for reproducibility
 - `skip_na`: whether to ignore missing values in calculations
+
+#### Verbose output of filtering functions (MANDATORY)
+Every function that removes samples or variables, or merges vars,
+takes `verbose=False` and, when `verbose=True`, reports the change
+**only** through the shared helper `_print_filter_summary()` in
+`proteopy/pp/_verbose.py`.
 
 #### Plotting Modules (`pl`)
 To ensure consistent plotting behavior across `pl.*` modules, adhere to the following argument semantics. (Document defaults in code, but do not repeat default lines in docstrings.)
@@ -1095,5 +1100,3 @@ proteopy/
 ```
 
 ---
-
-**End of AGENTS.md**

@@ -8,6 +8,26 @@ and this project adheres to
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-21
+
+### Breaking changes
+
+Code written for 0.1.x may fail or give different results:
+
+- Python 3.10 is no longer supported; ProteoPy requires Python >= 3.11
+- `pl` functions no longer accept a `title` parameter or draw default
+  titles (see *Changed*)
+- `pr.pp.normalize_median()`: defaults to `log_space=True`; `batch_id`
+  renamed to `group_by`, `zeros_to_na` renamed to `zero_to_na`; sparse
+  `.X` is no longer accepted
+- `pr.pp.impute_downshift()`: `zero_to_na` now defaults to `False`, so
+  zeros are no longer imputed unless requested
+- `pr.pl.proteoform_scores()`: `pval_threshold` and `score_threshold`
+  default to `0.1` instead of `None`
+- `pr.tl.proteoform_group_inference()` / COPF with `batch_key`: pooled
+  correlations, clusters, proteoform scores, p-values and calls change
+  (see *Fixed*); results without `batch_key` are unchanged
+
 ### Added
 
 **Documentation**
@@ -41,7 +61,9 @@ and this project adheres to
 - `summarize_peptides_by_neighbourhood_union()`: collapses peptides
   that overlap in the protein sequence, keeping the most abundant
   member of each group. Reimplements CCprofiler's
-  `summarizeAlternativePeptideSequences(topN = 1)`
+  `summarizeAlternativePeptideSequences(topN = 1)`. `keep_var_cols`
+  carries extra `.var` columns over to the output, joining each
+  group's unique values with `';'`
 - `var_consistency()`: per-variable Pearson correlation of the
   profiles across `group_by` groups between every pair of batches
   (`batch_key`, e.g. replicates), summarized as median, min and mean
@@ -151,8 +173,8 @@ and this project adheres to
 
 - `proteoform_scores()`: `pval_threshold` and `score_threshold` now
   default to `0.1` instead of `None`.
-- `peptides_on_sequence()`, `peptides_on_prot_sequence()`: the
-  with the default `color_scheme=None`, the `add_sequences` rows
+- `peptides_on_sequence()`, `peptides_on_prot_sequence()`: with the
+  default `color_scheme=None`, the `add_sequences` rows
   (e.g. GFF isoforms) are drawn in dark grey instead of continuing
   the color cycle after the `group_by` rows. A user-supplied
   `color_scheme` still colors all rows.
@@ -173,6 +195,10 @@ and this project adheres to
   when the call draws more than one; a single plot gets no title
 - `peptide_intensities()`, `proteoform_intensities()`: lines skip
   missing values with a dashed segment instead of a solid one
+- `peptide_intensities()`, `proteoform_intensities()`,
+  `peptides_on_sequence()`, `peptides_on_prot_sequence()`: proteoform
+  colors are assigned in sorted label order, so the same proteoform
+  gets the same color across calls and plots
 
 **Preprocessing** (`pr.pp`)
 
@@ -192,13 +218,16 @@ and this project adheres to
   - `zeros_to_na` parameter renamed to `zero_to_na`, for consistency
     with sibling functions
   - no longer accepts sparse `.X` input
+- `impute_downshift()`: **`zero_to_na` now defaults to `False`**
+  (previously `True`), so zeros are kept as measured values instead of
+  being imputed. Pass `zero_to_na=True` for the previous behavior
 
 ### Removed
 
 - Support for Python 3.10, which reached end of life in October
   2026. ProteoPy now requires Python >= 3.11.
 
-## [0.1.1] - 2025-03-24
+## [0.1.1] - 2026-03-24
 
 ### Added
 
@@ -254,7 +283,7 @@ and this project adheres to
 - `volcano_plot()`: type incompatibility and label display
 - `n_cat1_per_cat2_hist()`: minimum bin width
 
-## [0.1.0] - 2025-01-29
+## [0.1.0] - 2026-01-29
 
 Initial release of ProteoPy.
 

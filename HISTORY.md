@@ -156,6 +156,13 @@ Code written for 0.1.x may fail or give different results:
   `fill_na`. Governs zero semantics only, and does not restore the
   summation defects above
 
+**Documentation**
+
+- Fixed broken links: the tutorial notebook links in `README.md`, the
+  missing `pr.pl.volcano()` API page (linked from the plotting
+  tutorial), and the reference to a non-existent contributing guide.
+  Removed two dangling notebook symlinks from the Sphinx sources
+
 ### Changed
 
 **Internal**

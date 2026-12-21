@@ -121,9 +121,9 @@ Full documentation, including API reference and tutorials, is available at
 
 - **Protein-level analysis** — Complete workflow from data import to
   differential abundance analysis
-  ([notebook](https://github.com/UKHD-NP/proteopy/blob/main/docs/tutorials/workflow_protein-analysis_karayel-2020.ipynb))
+  ([notebook](https://github.com/UKHD-NP/proteopy/blob/main/docs/tutorials/karayel-2020_proteome-remodeling-during-human-erythropoiesis.ipynb))
 - **Proteoform inference** — Detecting functional proteoform groups with COPF
-  ([notebook](https://github.com/UKHD-NP/proteopy/blob/main/docs/tutorials/workflow_proteoform-inference_bludau-2021.ipynb))
+  ([notebook](https://github.com/UKHD-NP/proteopy/blob/main/docs/tutorials/bludau-2021_tissue-specific-proteoform-inference-across-five-mouse-organs.ipynb))
 
 ## Quick Start
 

@@ -33,4 +33,5 @@ Affiliations
 How to Contribute
 -----------------
 
-Interested in contributing? See our :doc:`contributing` guide.
+Interested in contributing? See the :doc:`community` page to report bugs,
+request features or join the discussion.

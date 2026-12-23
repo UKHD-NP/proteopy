@@ -8,6 +8,24 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+**Documentation**
+
+- Proteoform inference tutorial across subcellular fractions of HeLa
+  cells (Schessner et al., 2023), using batch-aware COPF.
+- Proteoform inference tutorial on a negative control dataset (Collins
+  et al., 2017), comparing original and batch-aware COPF with and
+  without ComBat correction.
+
+### Changed
+
+**Documentation**
+
+- Updated the Karayel et al. (2020) and Bludau et al. (2021) tutorials.
+- Tutorials page: workflows are listed in a table, followed by the
+  basics.
+
 ## [0.2.0] - 2026-12-21
 
 ### Breaking changes

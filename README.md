@@ -121,9 +121,15 @@ Full documentation, including API reference and tutorials, is available at
 
 - **Protein-level analysis** — Complete workflow from data import to
   differential abundance analysis
-  ([notebook](https://github.com/UKHD-NP/proteopy/blob/main/docs/tutorials/workflow_protein-analysis_karayel-2020.ipynb))
+  ([notebook](https://github.com/UKHD-NP/proteopy/blob/main/docs/tutorials/karayel-2020_proteome-remodeling-during-human-erythropoiesis.ipynb))
 - **Proteoform inference** — Detecting functional proteoform groups with COPF
-  ([notebook](https://github.com/UKHD-NP/proteopy/blob/main/docs/tutorials/workflow_proteoform-inference_bludau-2021.ipynb))
+  ([notebook](https://github.com/UKHD-NP/proteopy/blob/main/docs/tutorials/bludau-2021_tissue-specific-proteoform-inference-across-five-mouse-organs.ipynb))
+- **Proteoform inference across subcellular fractions** — Batch-aware COPF on
+  DIA-NN data from HeLa organellar maps
+  ([notebook](https://github.com/UKHD-NP/proteopy/blob/main/docs/tutorials/schessner-2023_proteoform-inference_cellular-fractions.ipynb))
+- **Proteoform inference on a negative control dataset** — Original and
+  batch-aware COPF compared on a multi-laboratory benchmark
+  ([notebook](https://github.com/UKHD-NP/proteopy/blob/main/docs/tutorials/collins-2017_batch-aware-copf-validation_multilab-ctrl.ipynb))
 
 ## Quick Start
 

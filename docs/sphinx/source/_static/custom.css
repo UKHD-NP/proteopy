@@ -80,3 +80,10 @@ dl.citation > dt {
 dl.citation > dd {
     margin-left: 0;
 }
+
+/* Wrap cell text in tables with the wrap-table class; the RTD theme
+   otherwise keeps each cell on one line and scrolls horizontally */
+.wy-table-responsive table.wrap-table th,
+.wy-table-responsive table.wrap-table td {
+    white-space: normal;
+}

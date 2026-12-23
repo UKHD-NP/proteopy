@@ -41,6 +41,14 @@ Pick the workflow closest to your own data.
      - Peptide / proteoform
      - DIA
      - Subcellular fractionation
+   * - :doc:`Proteoform inference on a negative control dataset
+       <collins-2017_batch-aware-copf-validation_multilab-ctrl>`
+     - Original and batch-aware COPF compared on one cell lysate measured in
+       eleven laboratories, where no proteoform groups are expected (Collins
+       et al., 2017).
+     - Peptide / proteoform
+     - DIA (SWATH-MS)
+     - Whole proteome
 
 .. toctree::
    :hidden:
@@ -49,6 +57,7 @@ Pick the workflow closest to your own data.
    karayel-2020_proteome-remodeling-during-human-erythropoiesis
    bludau-2021_tissue-specific-proteoform-inference-across-five-mouse-organs
    schessner-2023_proteoform-inference_cellular-fractions
+   collins-2017_batch-aware-copf-validation_multilab-ctrl
 
 .. _tutorials-basics:
 

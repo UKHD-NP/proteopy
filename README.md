@@ -127,6 +127,9 @@ Full documentation, including API reference and tutorials, is available at
 - **Proteoform inference across subcellular fractions** — Batch-aware COPF on
   DIA-NN data from HeLa organellar maps
   ([notebook](https://github.com/UKHD-NP/proteopy/blob/main/docs/tutorials/schessner-2023_proteoform-inference_cellular-fractions.ipynb))
+- **Proteoform inference on a negative control dataset** — Original and
+  batch-aware COPF compared on a multi-laboratory benchmark
+  ([notebook](https://github.com/UKHD-NP/proteopy/blob/main/docs/tutorials/collins-2017_batch-aware-copf-validation_multilab-ctrl.ipynb))
 
 ## Quick Start
 

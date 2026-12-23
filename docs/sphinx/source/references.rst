@@ -60,4 +60,4 @@ Datasets
 ^^^^^^^^
 
 .. bibliography::
-   :filter: key in {"karayel-2020", "williams-2018", "schessner-2023"}
+   :filter: key in {"karayel-2020", "williams-2018", "schessner-2023", "collins-2017", "rosenberger-2017"}

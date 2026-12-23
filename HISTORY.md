@@ -15,6 +15,9 @@ and this project adheres to
 - Plotting tutorial.
 - Proteoform inference tutorial across subcellular fractions of HeLa
   cells (Schessner et al., 2023), using batch-aware COPF.
+- Proteoform inference tutorial on a negative control dataset (Collins
+  et al., 2017), comparing original and batch-aware COPF with and
+  without ComBat correction.
 
 **Plotting** (`pr.pl`)
 

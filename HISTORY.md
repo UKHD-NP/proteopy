@@ -13,6 +13,8 @@ and this project adheres to
 **Documentation**
 
 - Plotting tutorial.
+- Proteoform inference tutorial across subcellular fractions of HeLa
+  cells (Schessner et al., 2023), using batch-aware COPF.
 
 **Plotting** (`pr.pl`)
 

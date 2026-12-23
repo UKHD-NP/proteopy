@@ -124,6 +124,9 @@ Full documentation, including API reference and tutorials, is available at
   ([notebook](https://github.com/UKHD-NP/proteopy/blob/main/docs/tutorials/workflow_protein-analysis_karayel-2020.ipynb))
 - **Proteoform inference** — Detecting functional proteoform groups with COPF
   ([notebook](https://github.com/UKHD-NP/proteopy/blob/main/docs/tutorials/workflow_proteoform-inference_bludau-2021.ipynb))
+- **Proteoform inference across subcellular fractions** — Batch-aware COPF on
+  DIA-NN data from HeLa organellar maps
+  ([notebook](https://github.com/UKHD-NP/proteopy/blob/main/docs/tutorials/schessner-2023_proteoform-inference_cellular-fractions.ipynb))
 
 ## Quick Start
 

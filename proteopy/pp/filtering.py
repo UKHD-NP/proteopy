@@ -12,6 +12,88 @@ from proteopy.utils.anndata import check_proteodata, is_proteodata
 from proteopy.pp._verbose import _print_filter_summary
 
 
+def _drop_removed_categories(obj, key, cats_before, removed):
+    """Drop entries of fully removed obs categories from an .uns value."""
+    def _subset(items, cats):
+        return len(items) > 0 and set(items) <= set(cats)
+
+    if isinstance(obj, dict):
+        for col, (cats, _) in cats_before.items():
+            if _subset(list(obj), cats) and set(obj) & removed[col]:
+                obj = {k: v for k, v in obj.items() if k not in removed[col]}
+        return {
+            k: _drop_removed_categories(v, k, cats_before, removed)
+            for k, v in obj.items()
+        }
+    if isinstance(obj, (pd.DataFrame, pd.Series)):
+        for col, (cats, _) in cats_before.items():
+            if _subset(list(obj.index), cats):
+                obj = obj.loc[~obj.index.isin(removed[col])]
+            if isinstance(obj, pd.DataFrame) and _subset(
+                list(obj.columns), cats
+            ):
+                obj = obj.loc[:, ~obj.columns.isin(removed[col])]
+        return obj
+    is_seq = isinstance(obj, (list, tuple)) or (
+        isinstance(obj, np.ndarray) and obj.ndim == 1
+    )
+    if not is_seq:
+        return obj
+    items = list(obj)
+    keep = None
+    # Lists of category values (e.g. a custom order)
+    for col, (cats, _) in cats_before.items():
+        if _subset(items, cats) and set(items) & removed[col]:
+            keep = [i for i, v in enumerate(items) if v not in removed[col]]
+    # Positional arrays (e.g. `<col>_colors`) aligned with the categories
+    if keep is None:
+        cands = [
+            c for c, (cats, is_cat) in cats_before.items()
+            if is_cat and len(cats) == len(items)
+        ]
+        named = [c for c in cands if str(key).startswith(f"{c}_")]
+        col = named[0] if named else (cands[0] if len(cands) == 1 else None)
+        if col is not None:
+            keep = [i for i, c in enumerate(cats_before[col][0])
+                    if c not in removed[col]]
+    if keep is None:
+        return obj
+    if isinstance(obj, np.ndarray):
+        return obj[keep]
+    return type(obj)(items[i] for i in keep)
+
+
+def _drop_absent_obs_categories(adata, obs_before):
+    """Drop .uns entries of obs categories absent after obs filtering.
+
+    Call at the end of any obs filter with ``obs_before`` a copy of
+    ``adata.obs`` taken before filtering.
+    """
+    cats_before, removed = {}, {}
+    for col in obs_before.columns:
+        ser = obs_before[col]
+        if isinstance(ser.dtype, pd.CategoricalDtype):
+            cats = list(ser.cat.categories)
+        elif ser.dtype == object or pd.api.types.is_string_dtype(ser):
+            cats = list(ser.dropna().unique())
+            if len(cats) == len(ser):  # skip ID-like columns
+                continue
+        else:
+            continue
+        gone = set(cats) - set(adata.obs[col].dropna().unique())
+        if gone:
+            cats_before[col] = (cats, isinstance(
+                ser.dtype, pd.CategoricalDtype
+            ))
+            removed[col] = gone
+    if not cats_before:
+        return
+    for key in list(adata.uns.keys()):
+        adata.uns[key] = _drop_removed_categories(
+            adata.uns[key], key, cats_before, removed
+        )
+
+
 def filter_axis(
     adata,
     axis,
@@ -160,17 +242,23 @@ def filter_axis(
             axis=["obs", "var"][axis],
         )
 
+    obs_before = adata.obs.copy() if axis == 0 else None
+
     if inplace:
         if axis == 0:
             adata._inplace_subset_obs(mask_filt.values)
+            _drop_absent_obs_categories(adata, obs_before)
         else:
             adata._inplace_subset_var(mask_filt.values)
         check_proteodata(adata)
         return None
     else:
         adata_filtered = (
-            adata[mask_filt, :] if axis == 0 else adata[:, mask_filt]
+            adata[mask_filt, :].copy() if axis == 0
+            else adata[:, mask_filt]
         )
+        if axis == 0:
+            _drop_absent_obs_categories(adata_filtered, obs_before)
         check_proteodata(adata_filtered)
         return adata_filtered
 
@@ -390,12 +478,16 @@ def filter_samples_by_category_count(
             axis="obs",
         )
 
+    obs_before = adata.obs.copy()
+
     if inplace:
         adata._inplace_subset_obs(obs_keep_mask.values)
+        _drop_absent_obs_categories(adata, obs_before)
         check_proteodata(adata)
         return None
 
     new_adata = adata[obs_keep_mask, :].copy()
+    _drop_absent_obs_categories(new_adata, obs_before)
     check_proteodata(new_adata)
     return new_adata
 

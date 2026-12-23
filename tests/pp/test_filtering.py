@@ -6,6 +6,7 @@ import scipy.sparse as sp
 
 from proteopy.pp.filtering import (
     filter_axis,
+    filter_samples,
     filter_proteins_by_peptide_count,
     filter_samples_by_category_count,
     remove_zero_variance_vars,
@@ -2110,3 +2111,81 @@ class TestRemoveContaminants:
         )
 
         assert sp.issparse(filtered.X)
+
+
+def _make_adata_uns_categories() -> AnnData:
+    adata = AnnData(
+        X=np.array([[1.0, 1.0], [1.0, 1.0], [np.nan, np.nan], [1.0, 1.0]]),
+        obs=pd.DataFrame(
+            {
+                "sample_id": list("abcd"),
+                "cond": pd.Categorical(["x", "y", "z", "x"]),
+            },
+            index=list("abcd"),
+        ),
+        var=pd.DataFrame(
+            {"protein_id": ["p", "q"]}, index=["p", "q"]
+        ),
+    )
+    adata.uns["cond_colors"] = np.array(["red", "green", "blue"])
+    adata.uns["by_cat"] = {"x": 1, "y": 2, "z": 3}
+    adata.uns["table"] = pd.DataFrame(
+        {"v": [1, 2, 3]}, index=["x", "y", "z"]
+    )
+    adata.uns["unrelated"] = [1, 2]
+    return adata
+
+
+@pytest.mark.parametrize("inplace", [True, False])
+def test_filter_samples_drops_uns_of_removed_categories(inplace):
+    adata = _make_adata_uns_categories()
+    out = filter_samples(adata, min_count=1, inplace=inplace)
+    res = adata if inplace else out
+
+    assert list(res.obs["cond"].cat.categories) == ["x", "y"]
+    assert list(res.uns["cond_colors"]) == ["red", "green"]
+    assert res.uns["by_cat"] == {"x": 1, "y": 2}
+    assert list(res.uns["table"].index) == ["x", "y"]
+    assert res.uns["unrelated"] == [1, 2]
+
+
+def test_filter_samples_keeps_uns_when_no_category_removed():
+    adata = _make_adata_uns_categories()
+    filter_samples(adata, min_count=0, inplace=True)
+
+    assert list(adata.uns["cond_colors"]) == ["red", "green", "blue"]
+    assert adata.uns["by_cat"] == {"x": 1, "y": 2, "z": 3}
+
+
+def test_filter_samples_drops_uns_for_string_obs_column():
+    adata = AnnData(
+        X=np.array([[1.0], [1.0], [np.nan], [1.0]]),
+        obs=pd.DataFrame(
+            {
+                "sample_id": list("abcd"),
+                "patient_id": ["P1", "P2", "P11", "P1"],
+            },
+            index=list("abcd"),
+        ),
+        var=pd.DataFrame({"protein_id": ["p"]}, index=["p"]),
+    )
+    adata.uns["patient_color"] = {"P1": "red", "P2": "blue", "P11": "pink"}
+    adata.uns["order_patient"] = ["P11", "P2", "P1"]
+
+    filter_samples(adata, min_count=1, inplace=True)
+
+    assert adata.uns["patient_color"] == {"P1": "red", "P2": "blue"}
+    assert adata.uns["order_patient"] == ["P2", "P1"]
+
+
+@pytest.mark.parametrize("inplace", [True, False])
+def test_filter_samples_by_category_count_drops_uns_of_removed(inplace):
+    adata = _make_adata_uns_categories()
+    out = filter_samples_by_category_count(
+        adata, "cond", min_count=2, inplace=inplace
+    )
+    res = adata if inplace else out
+
+    assert list(res.obs["cond"].unique()) == ["x"]
+    assert list(res.uns["cond_colors"]) == ["red"]
+    assert res.uns["by_cat"] == {"x": 1}

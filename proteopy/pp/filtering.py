@@ -127,9 +127,11 @@ def filter_axis(
         or variable. If `group_by` is provided, this threshold is applied to the
         maximum count across all groups.
     group_by : str, optional
-        A column key in `adata.obs` (if `axis=1`) or `adata.var` (if `axis=0`)
-        used for grouping before applying the filter. The maximum completeness or
-        count across the groups is used for filtering.
+        Column in `adata.obs` (if `axis=1`) or `adata.var` (if `axis=0`)
+        defining groups. Counts and completeness are computed within
+        each group (missing group labels are ignored) and the maximum
+        across groups is compared to `min_count` / `min_fraction`. An
+        element is kept if it passes in at least one group.
     zero_to_na : bool, optional
         If True, zeros in the data matrix are treated as missing values (NaN).
     inplace : bool, optional

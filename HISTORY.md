@@ -12,12 +12,45 @@ and this project adheres to
 
 **Documentation**
 
-- Plotting tutorial.
 - Proteoform inference tutorial across subcellular fractions of HeLa
   cells (Schessner et al., 2023), using batch-aware COPF.
 - Proteoform inference tutorial on a negative control dataset (Collins
   et al., 2017), comparing original and batch-aware COPF with and
   without ComBat correction.
+
+### Changed
+
+**Documentation**
+
+- Updated the Karayel et al. (2020) and Bludau et al. (2021) tutorials.
+- Tutorials page: workflows are listed in a table, followed by the
+  basics.
+
+## [0.2.0] - 2026-12-21
+
+### Breaking changes
+
+Code written for 0.1.x may fail or give different results:
+
+- Python 3.10 is no longer supported; ProteoPy requires Python >= 3.11
+- `pl` functions no longer accept a `title` parameter or draw default
+  titles (see *Changed*)
+- `pr.pp.normalize_median()`: defaults to `log_space=True`; `batch_id`
+  renamed to `group_by`, `zeros_to_na` renamed to `zero_to_na`; sparse
+  `.X` is no longer accepted
+- `pr.pp.impute_downshift()`: `zero_to_na` now defaults to `False`, so
+  zeros are no longer imputed unless requested
+- `pr.pl.proteoform_scores()`: `pval_threshold` and `score_threshold`
+  default to `0.1` instead of `None`
+- `pr.tl.proteoform_group_inference()` / COPF with `batch_key`: pooled
+  correlations, clusters, proteoform scores, p-values and calls change
+  (see *Fixed*); results without `batch_key` are unchanged
+
+### Added
+
+**Documentation**
+
+- Plotting tutorial.
 
 **Plotting** (`pr.pl`)
 
@@ -46,7 +79,9 @@ and this project adheres to
 - `summarize_peptides_by_neighbourhood_union()`: collapses peptides
   that overlap in the protein sequence, keeping the most abundant
   member of each group. Reimplements CCprofiler's
-  `summarizeAlternativePeptideSequences(topN = 1)`
+  `summarizeAlternativePeptideSequences(topN = 1)`. `keep_var_cols`
+  carries extra `.var` columns over to the output, joining each
+  group's unique values with `';'`
 - `var_consistency()`: per-variable Pearson correlation of the
   profiles across `group_by` groups between every pair of batches
   (`batch_key`, e.g. replicates), summarized as median, min and mean
@@ -99,6 +134,26 @@ and this project adheres to
   random-effects meta-analysis. **This changes p-values and calls**
   whenever `batch_key` is given; results without `batch_key` are
   unchanged.
+- With `batch_key`, `proteoform_score` and `proteoform_score_z` now
+  report the effect the p-value tests (the random-effects mean μ of the
+  per-batch contrasts, back-transformed to the r scale for
+  `proteoform_score`), so `is_proteoform` filters and tests the same
+  quantity. Previously they came from the pooled correlation matrix
+  and could disagree with the test, even in sign. The pooled scores
+  are kept as `proteoform_score_pooled` / `proteoform_score_z_pooled`
+  (descriptive only), and `proteoform_score_se`,
+  `proteoform_score_tau2` and `proteoform_score_k_batches` are added.
+  Clusters and p-values are unchanged.
+- `pairwise_peptide_correlations(batch_key=...)` (and therefore
+  `proteoform_group_inference(..., batch_key=...)`) now pools the
+  per-batch correlations of a peptide pair as the fixed-effects mean
+  of their Fisher z values, `tanh(zbar_FE)`. Previously the between-batch
+  variance `Q / W` was subtracted on the z scale, which estimates no
+  correlation and penalized batch heterogeneity that the
+  random-effects test already accounts for. `var_z_between` is still
+  reported. **This changes the pooled correlations, and with them
+  clusters, proteoform IDs, scores, p-values and calls** whenever
+  `batch_key` is given; results without `batch_key` are unchanged.
 
 **Datasets** (`pr.datasets`) and **Download** (`pr.download`)
 
@@ -136,8 +191,8 @@ and this project adheres to
 
 - `proteoform_scores()`: `pval_threshold` and `score_threshold` now
   default to `0.1` instead of `None`.
-- `peptides_on_sequence()`, `peptides_on_prot_sequence()`: the
-  with the default `color_scheme=None`, the `add_sequences` rows
+- `peptides_on_sequence()`, `peptides_on_prot_sequence()`: with the
+  default `color_scheme=None`, the `add_sequences` rows
   (e.g. GFF isoforms) are drawn in dark grey instead of continuing
   the color cycle after the `group_by` rows. A user-supplied
   `color_scheme` still colors all rows.
@@ -158,22 +213,39 @@ and this project adheres to
   when the call draws more than one; a single plot gets no title
 - `peptide_intensities()`, `proteoform_intensities()`: lines skip
   missing values with a dashed segment instead of a solid one
+- `peptide_intensities()`, `proteoform_intensities()`,
+  `peptides_on_sequence()`, `peptides_on_prot_sequence()`: proteoform
+  colors are assigned in sorted label order, so the same proteoform
+  gets the same color across calls and plots
 
 **Preprocessing** (`pr.pp`)
 
+- Filtering functions print one standardized Before/Removed/After
+  summary of the samples or peptides/proteins when `verbose=True`
+  (shared private helper `pp._verbose._print_filter_summary()`):
+  - samples: `filter_samples()`, `filter_samples_completeness()`,
+    `filter_samples_by_category_count()`
+  - variables: `filter_var()`, `filter_var_completeness()`,
+    `filter_proteins_by_peptide_count()`,
+    `remove_zero_variance_vars()`, `remove_contaminants()`,
+    `filter_by_var_consistency()`
+  - merged peptides: `summarize_overlapping_peptides()`
 - `normalize_median()`:
   - now defaults to `log_space=True`
   - `batch_id` parameter renamed to `group_by`
   - `zeros_to_na` parameter renamed to `zero_to_na`, for consistency
     with sibling functions
   - no longer accepts sparse `.X` input
+- `impute_downshift()`: **`zero_to_na` now defaults to `False`**
+  (previously `True`), so zeros are kept as measured values instead of
+  being imputed. Pass `zero_to_na=True` for the previous behavior
 
 ### Removed
 
 - Support for Python 3.10, which reached end of life in October
   2026. ProteoPy now requires Python >= 3.11.
 
-## [0.1.1] - 2025-03-24
+## [0.1.1] - 2026-03-24
 
 ### Added
 
@@ -229,7 +301,7 @@ and this project adheres to
 - `volcano_plot()`: type incompatibility and label display
 - `n_cat1_per_cat2_hist()`: minimum bin width
 
-## [0.1.0] - 2025-01-29
+## [0.1.0] - 2026-01-29
 
 Initial release of ProteoPy.
 

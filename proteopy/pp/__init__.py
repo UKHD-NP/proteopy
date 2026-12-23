@@ -15,6 +15,7 @@ from .imputation import (
 
 from .normalization import (
     normalize_median,
+    normalize_center_vars,
 )
 
 from .quantification import (

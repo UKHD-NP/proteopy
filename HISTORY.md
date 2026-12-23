@@ -10,6 +10,11 @@ and this project adheres to
 
 ### Added
 
+- `pr.pp.normalize_center_vars()`: feature-wise centering within sample groups
+  (e.g. per patient) for within-group exploratory analysis of
+  repeated-measures data; per-group offsets are stored in
+  `adata.uns['centering_factors']`.
+
 **Documentation**
 
 - Proteoform inference tutorial across subcellular fractions of HeLa

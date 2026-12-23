@@ -462,3 +462,247 @@ def normalize_median(
     adata_out.uns[key_added] = factors_df
     check_proteodata(adata_out)
     return adata_out, factors_df
+
+
+def _validate_normalize_center_vars_input(
+    adata,
+    group_by,
+    target,
+    key_added,
+    inplace,
+    force,
+    verbose,
+):
+    """Validate arguments of ``normalize_center_vars``."""
+    if not isinstance(adata, ad.AnnData):
+        raise TypeError(
+            f"`adata` must be an AnnData object, "
+            f"got {type(adata).__name__}."
+        )
+    check_proteodata(adata)
+    if target not in ("zero", "global_mean"):
+        raise ValueError("`target` must be 'zero' or 'global_mean'.")
+    if not isinstance(key_added, str) or not key_added:
+        raise ValueError("`key_added` must be a non-empty string.")
+    for name, val in (
+        ("inplace", inplace), ("force", force), ("verbose", verbose),
+    ):
+        if not isinstance(val, bool):
+            raise TypeError(
+                f"`{name}` must be a bool, got {type(val).__name__}."
+            )
+    if group_by is None:
+        return
+    if not isinstance(group_by, str):
+        raise TypeError(
+            f"`group_by` must be a string or None, "
+            f"got {type(group_by).__name__}."
+        )
+    if group_by not in adata.obs.columns:
+        raise KeyError(f"`group_by`='{group_by}' not found in adata.obs")
+    if adata.obs[group_by].isna().any():
+        raise ValueError(
+            f"`group_by`='{group_by}' column in adata.obs contains "
+            "NaN values."
+        )
+
+
+def normalize_center_vars(
+    adata,
+    *,
+    group_by: str | None = None,
+    target: str = "zero",
+    key_added: str = "centering_factors",
+    inplace: bool = True,
+    force: bool = False,
+    verbose: bool = False,
+):
+    r"""
+    Center each variable (feature-wise) within sample groups.
+
+    For every feature (protein or peptide) the mean log intensity is
+    computed separately within each group of samples and subtracted.
+    For sample :math:`s` in group :math:`g` and feature :math:`i`:
+
+    .. math::
+
+        X'_{s,i} = X_{s,i} - \bar{X}_{g,i}
+
+    where :math:`\bar{X}_{g,i}` is the mean over the observed (non-NaN)
+    values of feature :math:`i` in group :math:`g`. With
+    ``target='global_mean'`` the sample-weighted mean of the feature
+    over all samples of the input, :math:`\bar{X}_{i}`, is added back:
+
+    .. math::
+
+        X'_{s,i} = X_{s,i} - \bar{X}_{g,i} + \bar{X}_{i}
+
+    Intended for repeated-measures designs (e.g. several regions per
+    patient) in which a group coincides with a technical batch, so that
+    absolute abundances are not comparable between groups but
+    within-group patterns are. The transformation preserves all
+    within-group differences and log fold changes. It applies one
+    additive offset per feature and group, in contrast to
+    :func:`~proteopy.pp.normalize_median`, which applies one factor per
+    sample across all features, and to z-scoring, which additionally
+    rescales the variance (not done here).
+
+    Centered values are log intensities relative to the group mean of
+    the feature; they are not abundances. Centering removes both
+    technical and biological group-specific baselines. It does not
+    establish absolute quantitative comparability between groups, nor
+    distinguish e.g. patient from batch effects, and is not a general
+    batch-correction method. Use it for within-group exploratory
+    analysis such as multilevel PCA.
+
+    Missing values stay missing and zeros are treated as ordinary
+    values. A feature that is entirely missing in a group stays NaN
+    there. A feature with a single observed value in a group (e.g. a
+    singleton group) becomes 0 under ``target='zero'``, as no
+    within-group variation can be estimated. Missing values may still
+    need to be handled before PCA, UMAP or clustering.
+
+    Parameters
+    ----------
+    adata : AnnData
+        Input AnnData in proteodata format (protein or peptide level)
+        with log-transformed intensities in ``.X``. Sparse ``.X`` is
+        densified with a warning.
+    group_by : str, optional
+        Column in ``adata.obs`` defining the groups. If None, all
+        samples form one group (global feature-wise centering).
+    target : {'zero', 'global_mean'}
+        ``'zero'`` centers each feature on 0 within each group.
+        ``'global_mean'`` centers on the global feature mean instead,
+        aligning group baselines to a common reference. Defaults to
+        ``'zero'``.
+    key_added : str, default 'centering_factors'
+        Key of ``adata.uns`` in which the correction factors are stored
+        as a dict with ``offsets`` (DataFrame of groups x features; the
+        values subtracted from ``.X``), ``group_by``, ``target`` and,
+        for ``target='global_mean'``, ``global_mean`` (per feature, in
+        the order of the ``offsets`` columns).
+    inplace : bool, default True
+        Modify ``adata`` in place. If False, return a copy.
+    force : bool, default False
+        Proceed even if ``.X`` does not look log-transformed.
+    verbose : bool, default False
+        Print the groups and features processed and where the factors
+        are stored.
+
+    Returns
+    -------
+    AnnData or None
+        Centered AnnData when ``inplace`` is False; otherwise None.
+    pandas.DataFrame, optional
+        The ``offsets`` DataFrame when ``inplace`` is False.
+
+    Raises
+    ------
+    TypeError
+        If an argument has an unexpected type.
+    ValueError
+        If ``target`` is invalid, ``key_added`` is empty, ``group_by``
+        contains NaN, or ``.X`` does not look log-transformed and
+        ``force=False``.
+    KeyError
+        If ``group_by`` is not a column in ``adata.obs``.
+
+    Warns
+    -----
+    UserWarning
+        If ``.X`` is sparse and is densified.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> import pandas as pd
+    >>> import anndata as ad
+    >>> import proteopy as pr
+    >>> adata = ad.AnnData(
+    ...     X=np.array([[20.0, 30.0], [22.0, 28.0],
+    ...                 [30.0, 20.0], [32.0, 18.0]]),
+    ...     obs=pd.DataFrame(
+    ...         {"sample_id": ["S1", "S2", "S3", "S4"],
+    ...          "patient_id": ["P1", "P1", "P2", "P2"]},
+    ...         index=["S1", "S2", "S3", "S4"]),
+    ...     var=pd.DataFrame({"protein_id": ["A", "B"]},
+    ...                      index=["A", "B"]),
+    ... )
+    >>> pr.pp.normalize_center_vars(adata, group_by="patient_id")
+    >>> adata.X
+    array([[-1.,  1.],
+           [ 1., -1.],
+           [-1.,  1.],
+           [ 1., -1.]])
+
+    Intended workflow for repeated-measures data:
+
+    >>> pr.pp.normalize_median(adata, group_by="patient_id")  # doctest: +SKIP
+    >>> adata.layers["median_normalized"] = adata.X.copy()  # doctest: +SKIP
+    >>> pr.pp.normalize_center_vars(
+    ...     adata, group_by="patient_id")  # doctest: +SKIP
+    >>> adata.layers["patient_centered"] = adata.X.copy()  # doctest: +SKIP
+    """
+    _validate_normalize_center_vars_input(
+        adata, group_by, target, key_added, inplace, force, verbose,
+    )
+
+    Xsrc = adata.X
+    if sparse.issparse(Xsrc):
+        warnings.warn(
+            "Sparse input is being densified for computation.",
+            UserWarning,
+            stacklevel=2,
+        )
+        Xsrc = Xsrc.toarray()
+    X = np.asarray(Xsrc, dtype=float)
+
+    is_log, _ = _is_log_transformed_array(X)
+    if not is_log and not force:
+        raise ValueError(
+            "The data do not look log-transformed; feature-wise "
+            "centering is intended for log intensities. Set force=True "
+            "to override the automatic detection."
+        )
+
+    # -- Group means per feature (NaN-aware; all-NaN groups give NaN)
+    if group_by is None:
+        labels = np.full(X.shape[0], "all", dtype=object)
+    else:
+        labels = adata.obs[group_by].to_numpy()
+    df = pd.DataFrame(X, columns=adata.var_names)
+    offsets = df.groupby(labels, observed=True).mean()
+    global_mean = df.mean()
+    if target == "global_mean":
+        offsets = offsets - global_mean
+    X_new = X - offsets.reindex(labels).to_numpy()
+
+    offsets.index = offsets.index.astype(str)
+    offsets.index.name = group_by or "group"
+    factors = {
+        "offsets": offsets,
+        "group_by": group_by or "",
+        "target": target,
+    }
+    if target == "global_mean":
+        factors["global_mean"] = global_mean.to_numpy()
+
+    if verbose:
+        print(
+            f"Centered {X.shape[1]} feature(s) within "
+            f"{len(offsets)} group(s) (target='{target}')."
+        )
+        print(f"Stored correction factors in adata.uns['{key_added}'].")
+
+    if inplace:
+        adata.X = X_new
+        adata.uns[key_added] = factors
+        check_proteodata(adata)
+        return None
+
+    adata_out = adata.copy()
+    adata_out.X = X_new
+    adata_out.uns[key_added] = factors
+    check_proteodata(adata_out)
+    return adata_out, offsets

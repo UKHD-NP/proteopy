@@ -30,6 +30,7 @@ filtering, normalization, and imputation of proteomics data.
    :nosignatures:
 
    proteopy.pp.normalize_median
+   proteopy.pp.normalize_center_vars
 
 .. rubric:: Imputation
 

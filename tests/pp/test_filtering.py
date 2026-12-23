@@ -6,6 +6,7 @@ import scipy.sparse as sp
 
 from proteopy.pp.filtering import (
     filter_axis,
+    filter_samples,
     filter_proteins_by_peptide_count,
     filter_samples_by_category_count,
     remove_zero_variance_vars,
@@ -2110,3 +2111,59 @@ class TestRemoveContaminants:
         )
 
         assert sp.issparse(filtered.X)
+
+
+@pytest.mark.parametrize(
+    "aggregate, expected",
+    {
+        "max": ["protein_0", "protein_1", "protein_2", "protein_3"],
+        "min": ["protein_0", "protein_2"],
+    }.items(),
+)
+def test_filter_var_aggregate_across_groups(aggregate, expected):
+    adata = _make_adata_filter_var_groupby()
+    out = filter_axis(
+        adata, axis=1, min_count=2, group_by="group",
+        aggregate=aggregate, inplace=False,
+    )
+    assert list(out.var_names) == expected
+
+
+def test_filter_axis_invalid_aggregate():
+    with pytest.raises(ValueError, match="aggregate"):
+        filter_axis(
+            _make_adata_filter_var_groupby(), axis=1, min_count=1,
+            group_by="group", aggregate="mean",
+        )
+
+
+def test_filter_var_aggregate_min_fraction():
+    out = filter_axis(
+        _make_adata_filter_var_groupby(), axis=1, min_fraction=0.6,
+        group_by="group", aggregate="min", inplace=False,
+    )
+    assert list(out.var_names) == ["protein_0", "protein_2"]
+
+
+@pytest.mark.parametrize(
+    "aggregate, expected",
+    {
+        "max": ["obs0", "obs1", "obs2", "obs3"],
+        "min": ["obs0", "obs2"],
+    }.items(),
+)
+def test_filter_samples_aggregate_across_groups(aggregate, expected):
+    out = filter_samples(
+        _make_adata_filter_obs_groupby(), min_fraction=0.6,
+        group_by="group", aggregate=aggregate, inplace=False,
+    )
+    assert list(out.obs_names) == expected
+
+
+def test_filter_axis_aggregate_ignored_without_group_by():
+    adata = _make_adata_filter_var_groupby()
+    kwargs = dict(axis=1, min_count=4, inplace=False)
+    out_max = filter_axis(adata, aggregate="max", **kwargs)
+    out_min = filter_axis(adata, aggregate="min", **kwargs)
+    assert list(out_max.var_names) == list(out_min.var_names)
+    assert 0 < out_max.n_vars < adata.n_vars

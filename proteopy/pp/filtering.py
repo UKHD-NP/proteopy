@@ -18,6 +18,7 @@ def filter_axis(
     min_fraction=None,
     min_count=None,
     group_by=None,
+    aggregate="max",
     zero_to_na=False,
     inplace=True,
     verbose=False,
@@ -39,15 +40,19 @@ def filter_axis(
     min_fraction : float, optional
         The minimum fraction of non-missing values required to keep an observation
         or variable. If `group_by` is provided, this threshold is applied to the
-        maximum completeness across all groups.
+        per-group completeness combined by `aggregate`.
     min_count : int, optional
         The minimum number of non-missing values required to keep an observation
         or variable. If `group_by` is provided, this threshold is applied to the
-        maximum count across all groups.
+        per-group count combined by `aggregate`.
     group_by : str, optional
         A column key in `adata.obs` (if `axis=1`) or `adata.var` (if `axis=0`)
-        used for grouping before applying the filter. The maximum completeness or
-        count across the groups is used for filtering.
+        used for grouping before applying the filter. Counts and completeness
+        are computed within each group (missing group labels are ignored).
+    aggregate : {"max", "min"}, optional
+        How per-group values are combined when `group_by` is given.
+        `"max"` keeps an element if it passes the threshold in at least
+        one group, `"min"` only if it passes in every group.
     zero_to_na : bool, optional
         If True, zeros in the data matrix are treated as missing values (NaN).
     inplace : bool, optional
@@ -70,6 +75,9 @@ def filter_axis(
         DataFrame.
     """
     check_proteodata(adata)
+
+    if aggregate not in ("max", "min"):
+        raise ValueError('`aggregate` must be "max" or "min".')
 
     if min_fraction is None and min_count is None:
         warnings.warn(
@@ -127,14 +135,16 @@ def filter_axis(
         if not counts_by_group:
             counts = pd.Series(0, index=axis_labels, dtype=float)
         else:
-            counts = pd.concat(counts_by_group, axis=1).max(axis=1)
+            counts = pd.concat(counts_by_group, axis=1).agg(
+                aggregate, axis=1
+            )
         if min_fraction is not None:
             if not completeness_by_group:
                 completeness = pd.Series(0, index=axis_labels, dtype=float)
             else:
-                completeness = pd.concat(completeness_by_group, axis=1).max(
-                    axis=1
-                )
+                completeness = pd.concat(
+                    completeness_by_group, axis=1
+                ).agg(aggregate, axis=1)
     else:
         if sp.issparse(X):
             counts = pd.Series(X.getnnz(axis=axis_i), index=axis_labels)

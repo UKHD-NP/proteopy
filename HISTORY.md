@@ -8,6 +8,13 @@ and this project adheres to
 
 ## [Unreleased]
 
+### Added
+
+- `aggregate` argument (`"max"` or `"min"`) for `pr.pp.filter_samples()`,
+  `pr.pp.filter_var()` and their `_completeness` variants: with `group_by`,
+  keep elements passing the threshold in at least one group (`"max"`,
+  default) or in every group (`"min"`)
+
 ## [0.2.0] - 2026-12-21
 
 ### Breaking changes

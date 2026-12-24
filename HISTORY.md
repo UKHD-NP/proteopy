@@ -54,6 +54,11 @@ Code written for 0.1.x may fail or give different results:
 
 **Plotting** (`pr.pl`)
 
+- `n_var_per_group()`, `n_peptides_per_group()`, and
+  `n_proteins_per_group()`: stacked or grouped bars of distinct IDs by
+  the samples detecting them within each sample group. Supports count
+  bins or fractional sample-detection bins with within-group ID
+  percentages, explicit group ordering, and shared bin colors.
 - `pairwise_peptide_correlations_heatmap()`: new feature
 - `ann_hist()`: histogram of `.obs`/`.var` annotations (numeric, str or
   categorical), a thin wrapper around `seaborn.histplot`. `level_key`
